@@ -1,26 +1,10 @@
 {
-  "name": "gallery-sall",
-  "version": "0.1.0",
+  "name": "fernix-boat",
+  "version": "1.0.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
-  },
   "dependencies": {
-    "next": "latest",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "gsap": "3.12.5",
-    "lenis": "1.1.19",
-    "motion": "11.15.0",
-    "lucide-react": "0.469.0"
-  },
-  "devDependencies": {
-    "typescript": "^5.7.2",
-    "@types/node": "^22.10.2",
-    "@types/react": "^19.0.2",
-    "@types/react-dom": "^19.0.2"
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
   }
 }

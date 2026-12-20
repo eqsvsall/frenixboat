@@ -1,9 +1,9 @@
-# Gallery Sall
+# Fernix Boat — APK via GitHub Actions (layar tegak dan miring)
 
-Galeri foto bernuansa vintage dengan satu lagu latar, dibangun dengan Next.js, GSAP + ScrollTrigger, Motion, dan Lenis.
+1. Buat repo baru di GitHub, upload **semua isi folder ini** (termasuk folder `.github`).
+2. Buka tab **Actions** → workflow **Build APK** → **Run workflow** (atau cukup push ke `main`).
+3. Tunggu ±5–8 menit, lalu download artifact **fernix-boat-apk** → `app-debug.apk`.
+4. Kirim ke HP, install (izinkan "install dari sumber tidak dikenal").
 
-## Stack
-- Next.js 15 (App Router) + TypeScript
-- GSAP + ScrollTrigger — judul hero muncul per kata saat discroll, parallax background
-- Motion — animasi masuk dan hover kartu galeri
-- Lenis — smooth scroll
+Game-nya ada di `www/index.html` (satu file, jalan offline). Ubah file itu lalu push lagi untuk build ulang.
+Ini APK debug. Untuk rilis Play Store perlu tanda tangan (keystore) tersendiri.
