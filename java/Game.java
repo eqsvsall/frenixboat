@@ -1,4 +1,4 @@
-package id.ranu.nativegl;
+package com.frenix.boat;
 import static java.lang.Math.*;
 class Game {
  static float s(float a){return (float)sin(a);}
@@ -6,23 +6,58 @@ class Game {
  static float limit(float v,float a,float b){return min(b,max(a,v));}
  static float smooth(float a,float b,float v){float t=limit((v-a)/(b-a),0,1);return t*t*(3-2*t);}
  static float wave(float x,float z,float t){return .021f*s(1.4f*x+.79f*z+t*1.3f)+.023f*s(-.691f*x+1.045f*z-t*1.35f);}
- volatile float x,z,angle,speed,time,thrust,steer,tilt=.32f,orbit=.22f,zoom=8.86f;
- volatile boolean fishing,lite,tour,reset;
- volatile int day,rain,controls,level=1,fish,cam;
+
+ /** kecepatan maksimum (m/s): satu mesin 14 (50 km/j), dua mesin 25 (90 km/j) */
+ static float top(boolean twin){return twin?25f:14f;}
+ /** tenaga relatif tiap mesin pada dua mesin: mesin 1 penuh, mesin 2 sedikit di bawahnya */
+ static final float[] POWER={1f,.88f};
+ static final float STEER_LOCK=(float)(PI*3);
+
+ volatile float x,z,angle,speed,time,thrust,steer,tilt=.32f,orbit=.22f,zoom=10.4f,wheel;
+ volatile boolean lite,tour,reset,twin;
+ volatile int day,rain,controls,cam;
  volatile String name="Pelaut",message="";volatile long until;
- float yawRate,roll,pitch,bob,wind,cast,trip,splash,bolt;
+ float yawRate,roll,pitch,bob,wind,trip,splash,bolt,planing,gasNow;
+ /** putaran tiap mesin 0..1 dan sudut baling-baling (rad) */
+ final float[] rpm=new float[2],prop=new float[2];
  float[] land,rocks;
  final float[] spring=new float[3],vel=new float[3];
- final float[] outline={0,-2.42f,.56f,-1.65f,-.56f,-1.65f,.81f,-.4f,-.81f,-.4f,.85f,1.05f,-.85f,1.05f,.73f,2.25f,-.73f,2.25f,0,2.84f};
+ final Spray fx=new Spray();
+ // sudut kemudi mesin tempel (rad), mengikuti setir
+ float engineYaw;
+
+ static final float[] OUT_SINGLE={0,-3.1f,.62f,-2.3f,-.62f,-2.3f,.98f,-1.0f,-.98f,-1.0f,1.1f,.4f,-1.1f,.4f,1.08f,1.9f,-1.08f,1.9f,1.04f,3.15f,-1.04f,3.15f,0,3.7f};
+ static final float[] OUT_TWIN={0,-3.7f,.72f,-2.8f,-.72f,-2.8f,1.12f,-1.3f,-1.12f,-1.3f,1.32f,.4f,-1.32f,.4f,1.3f,2.2f,-1.3f,2.2f,1.25f,3.7f,-1.25f,3.7f,.8f,4.3f,-.8f,4.3f};
+ float[] outline(){return twin?OUT_TWIN:OUT_SINGLE;}
+ float top(){return top(twin);}
  void say(String text){message=text;until=System.currentTimeMillis()+3100;}
- void camera(int n){cam=n%5;orbit=new float[]{.22f,1.38f,.03f,.21f,2.25f}[cam];tilt=new float[]{.32f,.14f,1.19f,-.19f,.19f}[cam];zoom=new float[]{8.86f,7.1f,11,7,4.93f}[cam];tour=false;}
+ void camera(int n){cam=n%5;orbit=new float[]{.22f,1.38f,.03f,.21f,2.25f}[cam];tilt=new float[]{.32f,.14f,1.19f,-.19f,.19f}[cam];zoom=new float[]{10.4f,8.4f,13,8.4f,5.8f}[cam];tour=false;}
  static float rand(int i,int j,int salt){int k=i*747796405^j*(int)2891336453L^salt;k=(k^(k>>>16))*0x7feb352d;k=(k^(k>>>15))*0x846ca68b;return ((k^(k>>>16))&0xffffffffL)/4294967296f;}
  static int tile(float x){return (int)floor((x+32)/64);}
  static boolean home(int i,int j){return abs(i)<=2&&j>=-3&&j<=1;}
+
+ // ------------------------------------------------------------------ danau diperluas
+ /** daerah tengah danau yang dikosongkan dari pulau bawaan: x -92..94, z -205..70 */
+ static float clear(float x,float z){
+  float dx=max(0,max(-92-x,x-94)),dz=max(0,max(-205-z,z-70));
+  return 1-smooth(0,26,(float)sqrt(dx*dx+dz*dz));
+ }
+ /** turunkan medan di daerah kosong ke dasar danau. a = array vertex (stride 11) */
+ static void carve(float[] a){
+  for(int k=0;k+10<a.length;k+=11){
+   float w=clear(a[k],a[k+2]);
+   if(w<=0)continue;
+   float floor=-4.2f-1.3f*(.5f+.5f*s(a[k]*.07f)*c(a[k+2]*.05f));
+   a[k+1]=a[k+1]+(min(a[k+1],floor)-a[k+1])*w;
+   a[k+3]*=1-w;a[k+4]=a[k+4]*(1-w)+w;a[k+5]*=1-w;
+  }
+ }
  static float island(float x,float z){
   int i=tile(x),j=tile(z);
+  // pulau liar dibuat jarang supaya perairan terbuka luas
+  if(rand(i,j,9)<.42f)return -6+.2f*s(x*.3f)*c(z*.2f);
   float u=x-64*i-(rand(i,j,3)-.5f)*9,v=z-64*j-(rand(i,j,4)-.5f)*9;
-  float a=u/(10+rand(i,j,1)*13),b=v/(10+rand(i,j,2)*13);
+  float a=u/(8+rand(i,j,1)*11),b=v/(8+rand(i,j,2)*11);
   return limit((1-a*a-b*b-.14f*s(u*.45f)*c(v*.23f))*(3.2f+6*rand(i,j,6))+.22f*s(u+v*1.4f)+.07f*c(v*3),-6,11);
  }
  float height(float x,float z){
@@ -39,6 +74,7 @@ class Game {
  }
  float contact(float a,float b,float f){
   float h=-10,si=s(f),co=c(f);
+  float[] outline=outline();
   for(int k=0;k<outline.length;k+=2){
    float u=a+outline[k]*co-outline[k+1]*si,v=b+outline[k]*si+outline[k+1]*co;
    h=max(h,height(u,v));
@@ -47,21 +83,23 @@ class Game {
    float dx=rocks[i]-a,dz=rocks[i+1]-b,r=rocks[i+2];
    if(abs(dx)>r+3||abs(dz)>r+3)continue;
    float forward=dx*si-dz*co,side=dx*co+dz*si;
-   float end=forward-limit(forward,-1.84f,1.86f);
+   float end=forward-limit(forward,-2.2f,2.2f);
    h=max(h,r*.91f+.64f-(float)sqrt(side*side+end*end));
   }
   return h;
  }
  void move(float dt){
   time+=dt;wind=rain==0?.93f:rain==1?1.27f:1.58f;
-  if(reset){x=z=speed=angle=yawRate=0;reset=false;fishing=false;camera(0);}
+  if(reset){x=z=speed=angle=yawRate=0;reset=false;camera(0);}
+  float top=top();
   float gas=thrust;
   if(tour){trip+=dt;orbit=.22f+1.44f*s(trip*.34f);tilt=.28f-.49f*(float)exp(-pow(trip-5,2));gas=trip>7&&trip<19?.7f:0;if(trip>23)camera(0);}
-  if(abs(gas)>.07)fishing=false;
-  if(fishing){cast+=dt;float period=cycle();if(cast>=period){fish++;cast=0;say("Ikan tertangkap   ·   "+fish);}}else cast=0;
-  speed+=(gas*(gas<0?3.4f:10.7f)-speed)*(1-(float)exp(-dt*(fishing?5.5:gas==0?.77:1.31)));
+  gasNow=gas;
+  speed+=(gas*(gas<0?top*.25f:top)-speed)*(1-(float)exp(-dt*(gas==0?.6f:twin?1.35f:1.05f)));
   yawRate+=(steer-yawRate)*(1-(float)exp(-5*dt));
-  float next=angle+(fishing?0:yawRate*dt*(.54f+min(.44f,abs(speed)*.06f))*(speed<-.1?-1:1));
+  float ratio=abs(speed)/top;
+  float turn=.54f+min(.5f,abs(speed)*.07f)-.2f*smooth(.55f,1f,ratio);
+  float next=angle+yawRate*dt*turn*(speed<-.1?-1:1);
   if(next!=angle){float h=contact(x,z,next);if(h<-.024f||h<=contact(x,z,angle))angle=next;}
   if(abs(speed)>.001){
    float dx=s(angle)*speed*dt,dz=-c(angle)*speed*dt;
@@ -69,13 +107,75 @@ class Game {
    if(h<-.024f||h<contact(x,z,angle)){x+=dx;z+=dz;}
    else{float start=0,end=1;for(int i=0;i<6;i++){float f=(start+end)*.5f;if(contact(x+dx*f,z+dz*f,angle)<-.024f)start=f;else end=f;}x+=dx*start;z+=dz*start;speed=0;}
   }
+  // mesin: putaran 0..1 per mesin (mesin 2 sedikit lebih rendah), baling-baling berputar
+  int n=twin?2:1;
+  for(int e=0;e<2;e++){
+   float target=e<n?.1f+.9f*abs(gas)*(twin?POWER[e]:1f):0;
+   rpm[e]+=(target-rpm[e])*(1-(float)exp(-dt*3.2f));
+   float dir=gas<-.05f?-1:1;
+   prop[e]=(prop[e]+dir*(5f+44f*rpm[e])*dt)%(2*(float)PI);
+  }
+  // setir terlihat, kemudi mesin mengikuti
+  if(controls!=2)wheel+=(steer*PI*1.5f-wheel)*(1-(float)exp(-dt*9));
+  engineYaw+=(limit(wheel/STEER_LOCK*2,-1,1)*.48f-engineYaw)*(1-(float)exp(-dt*10));
+  // lambung meluncur: haluan naik di tengah transisi, lalu mendatar
+  planing=smooth(.1f,.5f,ratio);
+  float trim=.095f*smooth(.08f,.42f,ratio)*(1-.55f*smooth(.42f,1f,ratio));
   float a=s(angle),b=-c(angle),v=abs(speed)*.093f;
-  spring(0,.053f+wave(x,z,time)*wind+v*.055f,dt);
-  spring(1,(wave(x+a*1.7f,z+b*1.7f,time)-wave(x-a*1.7f,z-b*1.7f,time))*wind/3.4f+v*.029f,dt);
-  spring(2,(wave(x-.8f*b,z+.8f*a,time)-wave(x+.8f*b,z-.8f*a,time))*wind/1.6f-yawRate*v*.092f,dt);
+  float rise=.15f*planing;
+  spring(0,.053f+rise+wave(x,z,time)*wind*(1-.5f*planing)+v*.02f,dt);
+  spring(1,(wave(x+a*1.7f,z+b*1.7f,time)-wave(x-a*1.7f,z-b*1.7f,time))*wind/3.4f*(1-.6f*planing)+trim,dt);
+  spring(2,(wave(x-.8f*b,z+.8f*a,time)-wave(x+.8f*b,z-.8f*a,time))*wind/1.6f-yawRate*abs(speed)*.0105f,dt);
   bob=spring[0];pitch=spring[1];roll=spring[2];splash=max(0,splash-dt*.65f);
   bolt=rain==2?max(0,1-(time%14)*6):0;
+  emit(dt);
+  fx.update(dt,wind);
  }
- float cycle(){return 3.55f+6.6f/(1+.25f*(level-1));}
+ // ------------------------------------------------------------------ cipratan air dari mesin
+ float accProp,accMist,accBow,accBubble;
+ final java.util.Random rnd=new java.util.Random(11);
+ float rr(){return rnd.nextFloat();}
+ void emit(float dt){
+  float top=top();float sp=abs(speed),ratio=sp/top;
+  float fx_=s(angle),fz_=-c(angle),rx=c(angle),rz=s(angle);
+  int n=twin?2:1;
+  boolean back=gasNow>=-.05f;
+  for(int e=0;e<n;e++){
+   float lx=BoatMesh.engineX(twin,e),lz=BoatMesh.propZ(twin);
+   float px=x+rx*lx-fx_*lz,pz=z+rz*lx-fz_*lz;
+   float power=rpm[e];
+   float p2=power*power;
+   // tetesan: ekor ayam jago di belakang baling-baling
+   accProp+=(6+210*p2*(.55f+.45f*min(1,ratio*1.6f)))*dt;
+   while(accProp>=1){
+    accProp-=1;
+    float push=(2.2f+7.5f*power)*(back?-1:1);
+    float side=(rr()-.5f)*3.6f*(.4f+power);
+    float vx=fx_*(sp*.6f+push)+rx*side,vz=fz_*(sp*.6f+push)+rz*side;
+    float vy=1.8f+5.2f*power*rr()+rr()*1.5f;
+    fx.spawn(px+(rr()-.5f)*.25f,.04f,pz+(rr()-.5f)*.25f,vx,vy,vz,.07f+.09f*rr(),.28f,.62f+.3f*rr(),.85f,0);
+   }
+   // kabut dan buih putih
+   accMist+=(4+70*p2)*dt;
+   while(accMist>=1){
+    accMist-=1;
+    float push=(1+3.5f*power)*(back?-1:1);
+    fx.spawn(px+(rr()-.5f)*.5f,.05f,pz+(rr()-.5f)*.5f,fx_*(sp*.75f+push)+rx*(rr()-.5f)*1.6f,.4f+rr()*1.1f,fz_*(sp*.75f+push)+rz*(rr()-.5f)*1.6f,.28f+.18f*rr(),1.1f,1.1f+.7f*rr(),.5f,1);
+   }
+  }
+  // semprotan haluan saat cepat
+  if(ratio>.12f){
+   float L=BoatMesh.length(twin);
+   accBow+=(ratio*ratio*150)*dt;
+   while(accBow>=1){
+    accBow-=1;
+    float sg=rr()<.5f?-1:1;
+    float lx=sg*(.55f+.1f*rr()),lz=-L*.5f+.9f+rr()*.6f;
+    float px=x+rx*lx+fx_*(-lz),pz=z+rz*lx+fz_*(-lz);
+    float out=(2.2f+4.5f*ratio)*(.6f+.8f*rr());
+    fx.spawn(px,.05f,pz,rx*sg*out+fx_*sp*.55f,1.6f+3.8f*ratio*rr(),rz*sg*out+fz_*sp*.55f,.06f+.07f*rr(),.22f,.5f+.3f*rr(),.8f,0);
+   }
+  }
+ }
  void spring(int i,float value,float dt){for(int j=0;j<4;j++){vel[i]+=((value-spring[i])*75-vel[i]*12)*dt*.25f;spring[i]+=vel[i]*dt*.25f;}}
 }

@@ -1,4 +1,4 @@
-package id.ranu.nativegl;
+package com.frenix.boat;
 import android.opengl.*;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -9,7 +9,7 @@ import java.util.*;
 import java.io.*;
 import java.nio.*;
 import static android.opengl.GLES30.*;
-import static id.ranu.nativegl.Game.*;
+import static com.frenix.boat.Game.*;
 import static java.lang.Math.*;
 
 final class Scene implements GLSurfaceView.Renderer {
@@ -33,15 +33,23 @@ final class Scene implements GLSurfaceView.Renderer {
   void tex(String k,int unit,int name){glActiveTexture(GL_TEXTURE0+unit);glBindTexture(GL_TEXTURE_2D,name);glUniform1i(loc(k),unit);}
   Program(String type,boolean inst)throws Exception{
    String defs=header+"#define "+type+" 1\n"+(inst?"#define USE_INSTANCING\n":"");
-   boolean sky=type.equals("SKY"),body=type.equals("BOAT"),water=type.equals("WATER");
+   boolean sky=type.equals("SKY"),body=type.equals("BOAT")||type.equals("HULL")||type.equals("GLASS"),water=type.equals("WATER");
    String vs=defs+text("input.vert")+text(sky?"sky.vert":water?"screen.vert":body?"body.vert":"world.vert");
    String fs=defs+"out vec4 frag;uniform vec3 cameraPosition;\n"+text("common.glsl")+(water?text("weather.glsl"):"")+text(sky?"sky.glsl":body?"body.glsl":water?"water.glsl":"nature.glsl");
    int a=shader(GL_VERTEX_SHADER,vs),b=shader(GL_FRAGMENT_SHADER,fs);
    id=glCreateProgram();glAttachShader(id,a);glAttachShader(id,b);glLinkProgram(id);glDeleteShader(a);glDeleteShader(b);
    glGetProgramiv(id,GL_LINK_STATUS,tmp,0);if(tmp[0]==0)throw new IOException(type+glGetProgramInfoLog(id));
   }
+  Program(String vsFile,String fsFile)throws Exception{
+   String vs=header+text(vsFile);
+   String fs=header+"out vec4 frag;uniform vec3 cameraPosition;\n"+text("common.glsl")+text(fsFile);
+   int a=shader(GL_VERTEX_SHADER,vs),b=shader(GL_FRAGMENT_SHADER,fs);
+   id=glCreateProgram();glAttachShader(id,a);glAttachShader(id,b);glLinkProgram(id);glDeleteShader(a);glDeleteShader(b);
+   glGetProgramiv(id,GL_LINK_STATUS,tmp,0);if(tmp[0]==0)throw new IOException(vsFile+glGetProgramInfoLog(id));
+  }
   void use(){
    glUseProgram(id);
+   glUniform2f(loc("hull"),g.twin?1.7f:1.43f,g.twin?4.6f:3.9f);
    m("VP",vp);m("shadowVP",shadowVP);m("modelMatrix",identity);
    f("pass",pass);f("clockT",g.time);f("wind",g.wind);f("budget",g.lite?1:0);
    glUniform3f(loc("cameraPosition"),cx,cy,cz);
@@ -62,7 +70,10 @@ final class Scene implements GLSurfaceView.Renderer {
  int noise,width,height,pass,frame;long last;
  float cx,cy,cz,aim,sx,sy,sz,shadowX,shadowZ;
  boolean broken,below,small;
- Program body,water;
+ Program body,water,hull,glass,spray;
+ final float[] sprayData=new float[Spray.N*5];
+ ByteBuffer sprayBuf;int sprayVao,sprayInst;
+ final HashMap<String,Item> boatParts=new HashMap<>();
  Target shadow,mirror,main;
  static ByteBuffer direct(int n){return ByteBuffer.allocateDirect(n).order(ByteOrder.nativeOrder());}
  ByteBuffer read(String file)throws IOException{
@@ -133,26 +144,78 @@ final class Scene implements GLSurfaceView.Renderer {
   ByteBuffer b=read("lake.bin");Mesh[] meshes=new Mesh[b.getInt()];
   for(int i=0;i<meshes.length;i++){
    Mesh mesh=meshes[i]=new Mesh();int n=b.getInt();
-   if(i==1){g.land=new float[n];b.asFloatBuffer().get(g.land);}
+   if(i==1||i==2){
+    // danau diperluas: pulau tengah diturunkan ke dasar danau
+    FloatBuffer fb=b.asFloatBuffer();float[] a=new float[n];fb.get(a);Game.carve(a);fb.position(0);fb.put(a);
+    if(i==1)g.land=a;
+   }
    mesh.vbo=upload(GL_ARRAY_BUFFER,b,4*n);mesh.count=b.getInt();mesh.ibo=upload(GL_ELEMENT_ARRAY_BUFFER,b,mesh.count*4);
   }
-  body=new Program("BOAT",false);water=new Program("WATER",false);
+  body=new Program("BOAT",false);water=new Program("WATER",false);hull=new Program("HULL",false);glass=new Program("GLASS",false);spray=new Program("spray.vert","spray.frag");
   int total=b.getInt();
   for(int i=0;i<total;i++){
    String kind=word(b),map=word(b);int id=b.getInt(),count=b.getInt();
    Program p=body;
    if(id<12){p=programs.get(kind);if(p==null){p=new Program(kind,count>0);programs.put(kind,p);}}
+   if(count>0){
+    // buang pohon dan batu di daerah yang dikosongkan
+    int at=b.position();
+    for(int k=0;k<count;k++){
+     int o=at+76*k;
+     if(Game.clear(b.getFloat(o+48),b.getFloat(o+56))>.12f)for(int q=0;q<16;q++)b.putFloat(o+4*q,0);
+    }
+   }
    Item obj=make(meshes[id],kind,maps.get(map),count,b,p);
    if(kind.equals("SKY"))sky=obj;else if(id>=12)parts.put(kind,obj);else scenery.add(obj);
    if(kind.equals("TREE")){treeMesh=meshes[id];tree=obj;}
   }
   g.rocks=new float[b.getInt()*3];b.asFloatBuffer().get(g.rocks);
+  for(int i=0;i+2<g.rocks.length;i+=3)if(Game.clear(g.rocks[i],g.rocks[i+1])>.12f)g.rocks[i+2]=-100;
+  buildBoat();
   b=read("flight.bin");
   for(String name:new String[]{"Jet","Gull","Wing"}){
    Mesh mesh=new Mesh();mesh.count=b.getInt();mesh.vbo=upload(GL_ARRAY_BUFFER,b,mesh.count*44);
    ByteBuffer idx=direct(mesh.count*4);for(int i=0;i<mesh.count;i++)idx.putInt(i);idx.flip();
    mesh.ibo=upload(GL_ELEMENT_ARRAY_BUFFER,idx,idx.capacity());parts.put(name,make(mesh,name,noise,0,null,body));
   }
+ }
+ Item partItem(BoatMesh.Part part,Program prog){
+  Mesh m=new Mesh();m.count=part.idx.length;
+  ByteBuffer v=direct(part.v.length*4);v.asFloatBuffer().put(part.v);
+  ByteBuffer ix=direct(part.idx.length*4);ix.asIntBuffer().put(part.idx);
+  m.vbo=upload(GL_ARRAY_BUFFER,v,v.capacity());m.ibo=upload(GL_ELEMENT_ARRAY_BUFFER,ix,ix.capacity());
+  return make(m,"HULL",noise,0,null,prog);
+ }
+ void buildBoat(){
+  boatParts.clear();
+  for(int t=0;t<2;t++){
+   boolean tw=t==1;String k=tw?"2":"1";
+   boatParts.put("HULL"+k,partItem(BoatMesh.buildHull(tw),hull));
+   boatParts.put("DRIVER"+k,partItem(BoatMesh.buildDriver(tw),hull));
+   boatParts.put("GLASS"+k,partItem(BoatMesh.buildGlass(tw),glass));
+  }
+  boatParts.put("WHEEL",partItem(BoatMesh.buildWheel(),hull));
+  boatParts.put("OUTBOARD",partItem(BoatMesh.outboard(),hull));
+  boatParts.put("PROP",partItem(BoatMesh.propeller(),hull));
+  // percikan: quad billboard + buffer instance dinamis
+  sprayBuf=direct(Spray.N*20);
+  glGenVertexArrays(1,tmp,0);sprayVao=tmp[0];glBindVertexArray(sprayVao);
+  float[] quad={-1,-1,1,-1,-1,1,1,1};ByteBuffer qb=direct(32);qb.asFloatBuffer().put(quad);
+  int qv=upload(GL_ARRAY_BUFFER,qb,32);attrib(0,2,8,0,0);
+  glGenBuffers(1,tmp,0);sprayInst=tmp[0];glBindBuffer(GL_ARRAY_BUFFER,sprayInst);
+  glBufferData(GL_ARRAY_BUFFER,Spray.N*20,null,GL_DYNAMIC_DRAW);
+  attrib(1,4,20,0,1);attrib(2,1,20,16,1);
+  glBindVertexArray(0);
+ }
+ void drawSpray(){
+  int n=g.fx.fill(sprayData);if(n==0)return;
+  sprayBuf.clear();sprayBuf.asFloatBuffer().put(sprayData,0,n*5);sprayBuf.limit(n*20);
+  glBindBuffer(GL_ARRAY_BUFFER,sprayInst);glBufferSubData(GL_ARRAY_BUFFER,0,n*20,sprayBuf);
+  glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(false);
+  spray.use();
+  glUniform3f(spray.loc("camRight"),view[0],view[4],view[8]);glUniform3f(spray.loc("camUp"),view[1],view[5],view[9]);
+  glBindVertexArray(sprayVao);glDrawArraysInstanced(GL_TRIANGLE_STRIP,0,4,n);glBindVertexArray(0);
+  glDepthMask(true);glDisable(GL_BLEND);
  }
  @Override public void onSurfaceCreated(GL10 unused,EGLConfig config){
   try{
@@ -165,7 +228,7 @@ final class Scene implements GLSurfaceView.Renderer {
    loadScene();last=System.nanoTime();shadowX=99999;
   }catch(Exception e){fail(e);}
  }
- void fail(Exception e){broken=true;android.util.Log.e("Ranu","OpenGL",e);g.say("Grafis gagal: "+e.getMessage());g.until=Long.MAX_VALUE;}
+ void fail(Exception e){broken=true;android.util.Log.e("FrenixBoat","OpenGL",e);g.say("Grafis gagal: "+e.getMessage());g.until=Long.MAX_VALUE;}
  void resize(){
   if(main!=null){main.free();mirror.free();shadow.free();}
   small=g.lite;float scale=min(1f,(small?960f:1920f)/max(width,height));
@@ -228,6 +291,7 @@ final class Scene implements GLSurfaceView.Renderer {
   p=tree.program;p.use();p.tex("surface",3,tree.map);for(Chunk ch:chunks)if(ch.trees!=null)ch.trees.draw();
   if(pass!=2){body.use();actors();}
   glBindVertexArray(0);
+  if(pass==0)drawSpray();
  }
  void render(){
   if(small!=g.lite)resize();
@@ -261,7 +325,7 @@ final class Scene implements GLSurfaceView.Renderer {
   view[12]=view[13]=view[14]=0;
   Matrix.multiplyMM(temp,0,proj,0,view,0);Matrix.invertM(inv,0,temp,0);
   glBindFramebuffer(GL_FRAMEBUFFER,0);glViewport(0,0,width,height);glDisable(GL_DEPTH_TEST);
-  water.use();water.m("inv",inv);water.f("throttle",abs(g.speed)/10.7f);
+  water.use();water.m("inv",inv);water.f("throttle",min(1f,abs(g.speed)/g.top()));water.f("twin",g.twin?1:0);water.f("speedMs",abs(g.speed));
   water.f("rain",g.rain);water.f("day",g.day);water.f("splash",g.splash);water.f("bolt",g.bolt);
   glUniform2f(water.loc("resolution"),main.w,main.h);glUniform3f(water.loc("look"),-view[2],-view[6],-view[10]);
   water.tex("viewMap",2,main.rgb);water.tex("depthMap",3,main.depth);water.tex("reflection",4,mirror.rgb);water.tex("normalMap",5,maps.get("water"));
@@ -283,35 +347,41 @@ final class Scene implements GLSurfaceView.Renderer {
   if(abs(a)+abs(d)>.00001f)Matrix.rotateM(part,0,(float)toDegrees(acos(limit(b/len,-1,1))),d,0,-a);
   Matrix.scaleM(part,0,r,len*(id.equals("ARM")?.58f:1),r);relative(id);
  }
- void boat(float x,float y,float z,float heading,boolean fishing,float timer,int level){
+ void boatPart(String id,float[] model){hull.use();hull.m("modelMatrix",model);boatParts.get(id).draw();}
+ /** gambar satu perahu lengkap. rpm0/rpm1 = putaran mesin, ang0/ang1 = sudut baling-baling, yaw = kemudi mesin, wheel = sudut setir */
+ void boat(float x,float y,float z,float heading,float pitch,float roll,boolean tw,float rpm0,float rpm1,float ang0,float ang1,float yaw,float wheel,boolean driver){
   Matrix.setIdentityM(pose,0);Matrix.translateM(pose,0,x,y,z);Matrix.rotateM(pose,0,-heading*57.29578f,0,1,0);
-  Matrix.rotateM(pose,0,g.pitch*57.29578f,1,0,0);Matrix.rotateM(pose,0,g.roll*57.29578f,0,0,1);
-  instance("BOAT",pose);
-  float t=fishing?timer:0,end=3.55f+6.6f/(1+.25f*(level-1)),back=smooth(0,.65f,t)*(1-smooth(.65f,1,t)),reach=smooth(.6f,1,t)*(1-smooth(1,1.9f,t));
-  float pull=smooth(end-1.9f,end-.29f,t),lift=pull*(1-smooth(end-.32f,end,t));
-  local(-.34f,.52f,1.38f);Matrix.rotateM(part,0,12*back-10*reach+6*lift+1.1f*s(g.time*2),1,0,0);Matrix.translateM(part,0,.34f,-.52f,-1.38f);relative("PERSON");
-  float hy=.77f+.45f*back+.22f*lift+.12f*reach,hz=.87f+.24f*back-.09f*reach;
-  for(int side=-1;side<=1;side+=2){
-   float ax=-.34f+side*.21f,hx=fishing?-.34f+side*.055f:side==1?.205f:-.506f;
-   float y1=fishing?hy:side==1?.571f:.624f,z1=fishing?hz+.065f*side:side==1?1.336f:.987f;
-   float ex=(ax+hx)*.5f+side*.132f,ey=(.99f+y1)*.5f-.14f,ez=(1.33f+z1)*.5f+.1f+.09f*back;
-   segment("ARM",ax,.99f,1.33f+.08f*back,ex,ey,ez,.098f);ball("ARM",ex,ey,ez,.086f);
-   segment("ARM",ex,ey,ez,hx,y1,z1,.076f);ball("HAND",hx,y1,z1,.072f);
+  Matrix.rotateM(pose,0,pitch*57.29578f,1,0,0);Matrix.rotateM(pose,0,roll*57.29578f,0,0,1);
+  String k=tw?"2":"1";
+  hull.use();
+  hull.m("modelMatrix",pose);boatParts.get("HULL"+k).draw();
+  if(driver){
+   boatPart("DRIVER"+k,pose);
+   local(BoatMesh.helmX(tw),BoatMesh.wheelY(),BoatMesh.wheelZ(tw));
+   Matrix.rotateM(part,0,-35,1,0,0);Matrix.rotateM(part,0,-wheel*57.29578f,0,0,1);
+   Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("WHEEL",world);
   }
-  if(!fishing)return;
-  float theta=.39f+1.46f*back-.21f*reach+.7f*lift+.03f*s(t*4);
-  float tipY=hy+2.84f*s(theta),tipZ=hz-2.84f*c(theta);
-  segment("ROD",-.34f,hy-.27f*s(theta),hz+.27f*c(theta),-.34f,tipY,tipZ,.021f);
-  float release=limit((t-.93f)/1.1f,0,1),frac=release*(1-pull);
-  float by=(tipY-.53f)*(1-frac)+5.34f*release*(1-release)+frac*(.03f-y+.026f*s(t*5));
-  float bz=tipZ*(1-frac)-7.4f*frac;
-  segment("LINE",-.34f,tipY,tipZ,-.34f,by,bz,.006f);ball("BOB",-.34f,by,bz,.067f);
-  if(pull>0&&by>.15f&&t<end-.13f){local(-.34f,by-.21f,bz);Matrix.rotateM(part,0,25*s(t*22),1,0,0);Matrix.scaleM(part,0,.07f,.21f,.10f);relative("FISH");}
+  for(int e=0;e<(tw?2:1);e++){
+   local(BoatMesh.engineX(tw,e),BoatMesh.PIVOT_Y,BoatMesh.sternZ(tw)+BoatMesh.PIVOT_DZ);
+   Matrix.rotateM(part,0,yaw*57.29578f,0,1,0);
+   Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("OUTBOARD",world);
+   Matrix.translateM(part,0,0,BoatMesh.PROP_DY,BoatMesh.PROP_DZ);
+   Matrix.rotateM(part,0,(e==0?ang0:ang1)*57.29578f,0,0,1);
+   Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("PROP",world);
+  }
+  // kaca depan: transparan, digambar terakhir
+  glDepthMask(false);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+  glass.use();glass.m("modelMatrix",pose);boatParts.get("GLASS"+k).draw();
+  glDisable(GL_BLEND);glDepthMask(true);
  }
  float flyX,flyZ;int route=-1;
  void actors(){
-  boat(g.x,g.bob,g.z,g.angle,g.fishing,g.cast,g.level);
-  for(Lan.Peer peer:app.net.people.values())if(peer.dist<340)boat(peer.x,g.bob,peer.z,peer.a,peer.f,peer.cast,peer.level);
+  boat(g.x,g.bob,g.z,g.angle,g.pitch,g.roll,g.twin,g.rpm[0],g.rpm[1],g.prop[0],g.prop[1],g.engineYaw,g.wheel,true);
+  for(Lan.Peer peer:app.net.people.values())if(peer.dist<340){
+   float spin=g.time*(6+40*peer.power);
+   boat(peer.x,g.bob,peer.z,peer.a,0,0,peer.twin,peer.power,peer.power*.9f,spin,spin*1.1f,0,0,true);
+  }
+  body.use();
   float t=g.time;
   if(route!=(int)(t/46)){route=(int)(t/46);flyX=g.x;flyZ=g.z;}
   if(t%46<13){
@@ -325,7 +395,7 @@ final class Scene implements GLSurfaceView.Renderer {
  }
  @Override public void onDrawFrame(GL10 unused){
   if(broken||main==null)return;
-  try{long now=System.nanoTime();float dt=limit((now-last)*1e-9f,0,.066f);last=now;g.move(dt);render();frame++;}
+  try{long now=System.nanoTime();float dt=limit((now-last)*1e-9f,0,.066f);last=now;g.move(dt);render();frame++;if(frame==3)app.ready=true;}
   catch(Exception e){fail(e);}
  }
 }

@@ -1,4 +1,4 @@
-package id.ranu.nativegl;
+package com.frenix.boat;
 import android.app.*;
 import android.content.*;
 import android.os.Bundle;
@@ -7,26 +7,37 @@ import android.widget.*;
 import android.graphics.Color;
 import android.opengl.GLSurfaceView;
 import android.text.InputFilter;
-import id.ranu.audio.LakeMusic;
+import com.frenix.audio.LakeMusic;
 
 public final class Lake extends Activity {
+ static final String DEVELOPER="eqsvsall",REPO="eqsvsall/frenixboat";
  final Game g=new Game();
+ volatile boolean ready;
+ UpdateChecker update;
  Lan net;GLSurfaceView surface;Hud hud;SharedPreferences pref;
+ String version(){
+  try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "1.0";}
+ }
  void full(){
   getWindow().getDecorView().setSystemUiVisibility(5894);
  }
  @Override public void onCreate(Bundle b){
   super.onCreate(b);full();getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-  pref=getSharedPreferences("ranu",0);
+  pref=getSharedPreferences("frenix",0);
   int id=pref.getInt("id",100000+(int)(Math.random()*900000));pref.edit().putInt("id",id).apply();
   g.controls=pref.getInt("mode",1);g.lite=pref.getBoolean("small",false);g.rain=pref.getInt("rain",0);g.day=pref.getInt("day",0);
-  g.name=pref.getString("user","Pelaut");g.fish=pref.getInt("fish",0);g.level=pref.getInt("level",1);
+  g.name=pref.getString("user","Pelaut");g.twin=pref.getBoolean("twin",false);
   net=new Lan(g,id);surface=new GLSurfaceView(this);surface.setEGLContextClientVersion(3);
   surface.setEGLConfigChooser(8,8,8,8,16,0);surface.setPreserveEGLContextOnPause(true);
   surface.setRenderer(new Scene(this,g));hud=new Hud(this);
   setContentView(surface);addContentView(hud,new ViewGroup.LayoutParams(-1,-1));
+  update=new UpdateChecker(version(),REPO);update.check();
+  new Thread(()->{
+   try{Thread.sleep(6000);}catch(InterruptedException ignored){}
+   if(update.state==UpdateChecker.AVAILABLE)g.say("Pembaruan "+update.latest+" tersedia: Pengaturan > Tentang");
+  },"Frenix-Notice").start();
  }
- void save(){pref.edit().putInt("mode",g.controls).putBoolean("small",g.lite).putInt("rain",g.rain).putInt("day",g.day).putString("user",g.name).putInt("fish",g.fish).putInt("level",g.level).apply();}
+ void save(){pref.edit().putInt("mode",g.controls).putBoolean("small",g.lite).putInt("rain",g.rain).putInt("day",g.day).putString("user",g.name).putBoolean("twin",g.twin).apply();}
  @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)full();}
  @Override protected void onPause(){hud.clear();save();surface.onPause();super.onPause();}
  @Override protected void onResume(){super.onResume();surface.onResume();full();}

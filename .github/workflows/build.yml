@@ -1,0 +1,63 @@
+name: Build Frenix Boat
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Cek secrets kunci
+        env:
+          K1: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          K2: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          K3: ${{ secrets.ANDROID_KEY_ALIAS }}
+          K4: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          for v in K1 K2 K3 K4; do
+            if [ -z "${!v}" ]; then echo "::error::Secret belum diisi. Tambahkan ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS di Settings > Secrets and variables > Actions"; exit 1; fi
+          done
+      - name: Versi otomatis
+        run: |
+          V="$(tr -d '[:space:]' < VERSION).${GITHUB_RUN_NUMBER}"
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          sed -i "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$((100+GITHUB_RUN_NUMBER))\"/; s/android:versionName=\"[^\"]*\"/android:versionName=\"$V\"/" AndroidManifest.xml
+          grep -o 'android:version[A-Za-z]*="[^"]*"' AndroidManifest.xml
+      - name: Android SDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"'
+      - name: Tes simulasi dan LAN
+        run: |
+          javac -d "$RUNNER_TEMP/t" java/Game.java java/Spray.java java/BoatMesh.java java/Lan.java tests/Smoke.java
+          java -ea -cp "$RUNNER_TEMP/t" com.frenix.boat.Smoke
+      - name: Build APK bertanda tangan
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FrenixBoat-v${{ env.VERSION }}
+          path: dist/*
+          compression-level: 0
+      - name: Rilis di GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Frenix Boat v${{ env.VERSION }}
+          body: |
+            Frenix Boat v${{ env.VERSION }} by eqsvsall.
+            Install langsung menimpa versi lama (tanpa uninstall).
+          files: |
+            dist/FrenixBoat-v${{ env.VERSION }}.apk
+            dist/SHA256SUMS
+          make_latest: true

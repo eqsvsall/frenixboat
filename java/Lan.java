@@ -1,18 +1,18 @@
-package id.ranu.nativegl;
+package com.frenix.boat;
 import java.io.*;
 import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
 class Lan {
  static class Peer{
-  int id,level;String name;float x,z,a,cast;boolean f;volatile float px,py,dist;long seen;
-  Peer(Game g,int key){id=key;name=g.name;x=g.x;z=g.z;a=g.angle;cast=g.cast;level=g.level;f=g.fishing;}
+  int id;String name;float x,z,a,power;boolean twin;volatile float px,py,dist;long seen;
+  Peer(Game g,int key){id=key;name=g.name;x=g.x;z=g.z;a=g.angle;power=Math.max(g.rpm[0],g.rpm[1]);twin=g.twin;}
   Peer(DataInputStream d)throws IOException{
-   id=d.readInt();name=d.readUTF();x=d.readFloat();z=d.readFloat();a=d.readFloat();cast=d.readFloat();level=d.readInt();f=d.readBoolean();
-   if(name.length()>12||id<100000||id>999999||level<1||level>8||!Float.isFinite(x+z+a+cast))throw new IOException();
+   id=d.readInt();name=d.readUTF();x=d.readFloat();z=d.readFloat();a=d.readFloat();power=d.readFloat();twin=d.readBoolean();
+   if(name.length()>12||id<100000||id>999999||power<0||power>1.01f||!Float.isFinite(x+z+a+power))throw new IOException();
    seen=System.currentTimeMillis();dist=999;
   }
-  void put(DataOutputStream d)throws IOException{d.writeInt(id);d.writeUTF(name);d.writeFloat(x);d.writeFloat(z);d.writeFloat(a);d.writeFloat(cast);d.writeInt(level);d.writeBoolean(f);}
+  void put(DataOutputStream d)throws IOException{d.writeInt(id);d.writeUTF(name);d.writeFloat(x);d.writeFloat(z);d.writeFloat(a);d.writeFloat(power);d.writeBoolean(twin);}
  }
  final ConcurrentHashMap<Integer,Peer> people=new ConcurrentHashMap<>();
  final Game g;final int id;
@@ -29,7 +29,7 @@ class Lan {
  synchronized void stop(){session++;if(socket!=null)socket.close();socket=null;people.clear();status="Offline";}
  void open(String ip){
   stop();int token=session;status="Menyambungkan";
-  new Thread(()->loop(ip,token),"Ranu-LAN").start();
+  new Thread(()->loop(ip,token),"Frenix-LAN").start();
  }
  static String address()throws Exception{
   for(NetworkInterface i:Collections.list(NetworkInterface.getNetworkInterfaces()))for(InetAddress a:Collections.list(i.getInetAddresses()))if(a instanceof Inet4Address&&a.isSiteLocalAddress())return a.getHostAddress();
@@ -56,7 +56,7 @@ class Lan {
     if(now>=next){
      next=now+70;
      ByteArrayOutputStream bytes=new ByteArrayOutputStream();DataOutputStream out=new DataOutputStream(bytes);
-     out.writeInt(0x52414e37);new Peer(g,id).put(out);
+     out.writeInt(0x46524e58);new Peer(g,id).put(out);
      if(host)for(Peer p:people.values())p.put(out);
      byte[] data=bytes.toByteArray();
      if(host){for(SocketAddress to:destinations.values())sock.send(new DatagramPacket(data,data.length,to));}
@@ -66,7 +66,7 @@ class Lan {
     try{sock.receive(packet);}catch(SocketTimeoutException e){continue;}
     try{
      DataInputStream d=new DataInputStream(new ByteArrayInputStream(buf,0,packet.getLength()));
-     if(d.readInt()!=0x52414e37)continue;
+     if(d.readInt()!=0x46524e58)continue;
      while(d.available()>0){
       Peer p=new Peer(d);if(p.id!=id&&(people.size()<7||people.containsKey(p.id))){
        if(host)destinations.put(p.id,packet.getSocketAddress());

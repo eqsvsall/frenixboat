@@ -1,7 +1,11 @@
 uniform sampler2D depthMap,reflection,normalMap,foam;
 uniform vec3 look;
-uniform float throttle;
-float foamWake(vec2 q){float aft=-dot(q,heading.xz);float side=abs(dot(q,heading.zx*vec2(-1.,1.)));return throttle*smoothstep(1.,3.,aft)*(1.-smoothstep(4.,20.,aft))*(.75*exp(-1.65*abs(side-.31*aft-.28))+.44*exp(-.35*side));}
+uniform float throttle,twin,speedMs;
+float wakeArm(float aft,float side,float off){float sd=abs(side-off);return throttle*smoothstep(1.,3.,aft)*(1.-smoothstep(4.,22.+8.*twin,aft))*(.75*exp(-1.65*abs(sd-.31*aft-.28))+.44*exp(-.35*sd));}
+float foamWake(vec2 q){float aft=-dot(q,heading.xz);float side=dot(q,heading.zx*vec2(-1.,1.));
+ float w=wakeArm(aft,abs(side),0.);
+ if(twin>.5){float k=1.+.5*smoothstep(10.,25.,speedMs);w=.8*w+throttle*smoothstep(.6,2.,aft)*(1.-smoothstep(6.,30.,aft))*(exp(-5.*abs(side-.8))+exp(-5.*abs(side+.8)))*(.5+.5*k);}
+ return w;}
 in vec3 ray;
 in vec2 uv0;
 float distanceAt(vec2 uv){
@@ -64,13 +68,13 @@ vec3 lake(vec3 dir,float df,vec3 base,bool below){
   float white=smoothstep(.958,1.74,a+pattern*.68);
   float f=min(1.,pattern*(.12+.89*white)*(.42+.58*smoothstep(.45,1.37,a)));
   vec2 l=vec2(dot(q,heading.zx*vec2(-1.,1.)),dot(q,heading.xz));
-  float hull=length(l/vec2(.91,2.6));
-  f+=smoothstep(.96,1.,hull)*(1.-smoothstep(1.,1.13,hull))*(.14+.75*throttle)*white;
+  float hl=length(l/vec2(hull.x*.64,hull.y*.66));
+  f+=smoothstep(.96,1.,hl)*(1.-smoothstep(1.,1.13,hl))*(.14+.75*throttle)*white;
   c=mix(c,vec3(.84,.954,.964)*(.61+.39*shadow),min(1.,f));
  }
  vec2 local=p.xz-craft.xz;
  float contact=length(vec2(dot(local,heading.zx*vec2(-1.,1.)),dot(local,heading.xz)*.367));
- c*=mix(.59,1.,smoothstep(.77,1.31,contact));
+ c*=mix(.59,1.,smoothstep(.77,1.31,contact/(hull.x/1.1)));
  return mix(c,haze(dir),smoothstep(61.,230.,dist)*.78);
 }
 void main(){
@@ -84,11 +88,7 @@ void main(){
  }
  bool below=cameraPosition.y<0.;
  vec3 c=texture(viewMap,uv0).rgb;
- vec2 hit=cameraPosition.xz+dw*dir.xz-craft.xz;
- float forward=dot(hit,heading.xz);
- float beamWidth=.81-.19*max(forward,0.)-.26*max(forward-1.33,0.);
- bool inside=!below&&forward<2.25&&forward> -2.31&&abs(dot(hit,heading.zx*vec2(-1.,1.)))<beamWidth;
- if(dw>0.&&dw<df&&!inside)c=lake(dir,df,c,below);
+ if(dw>0.&&dw<df)c=lake(dir,df,c,below);
  float facing=max(0.,dot(dir,sun));
  if(below){
    float path=(dw>0.)?min(dw,df):df;

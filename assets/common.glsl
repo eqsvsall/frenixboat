@@ -1,5 +1,6 @@
 uniform float onFoot,budget,clockT,pass,day,wind;
 uniform vec3 sun,craft,heading;
+uniform vec2 hull;
 uniform sampler2D noiseMap,shadows;
 uniform mat4 shadowVP;
 float noise2(vec2 p){return texture(noiseMap,p/256.).x;}
@@ -25,7 +26,7 @@ float shade(vec3 p){
 float hullShade(vec3 p){
  vec2 d=p.xz-craft.xz-sun.xz*(p.y-0.58)*1.55;
  vec2 q=vec2(dot(d,heading.zx*vec2(-1.,1.)),dot(d,heading.xz));
- return smoothstep(.25,1.32,length(q/vec2(1.1,3.2)));
+ return smoothstep(.25,1.32,length(q/hull));
 }
 float caustics(vec2 p){
  vec2 a=p*.54+clockT*vec2(.096,-.055);

@@ -1,4 +1,4 @@
-package id.ranu.audio;
+package com.frenix.audio;
 import android.app.*;
 import android.content.Intent;
 import android.media.MediaPlayer;
@@ -9,7 +9,7 @@ import android.net.Uri;
 public final class LakeMusic extends Fragment {
  private MediaPlayer player;
  private boolean ready, resume;
- private static final String TAG="ranu_audio";
+ private static final String TAG="frenix_audio";
  private static volatile int playback=0;
  public static int state(){return playback;}
  public static void command(final Activity a,final boolean select){

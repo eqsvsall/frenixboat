@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+<item><shape android:shape="rectangle"><gradient android:angle="270" android:startColor="#0b4a4b" android:endColor="#04202b"/></shape></item>
+<item><bitmap android:src="@drawable/splash_logo" android:gravity="center"/></item>
+</layer-list>
