@@ -15,16 +15,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Cek secrets kunci
-        env:
-          K1: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          K2: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-          K3: ${{ secrets.ANDROID_KEY_ALIAS }}
-          K4: ${{ secrets.ANDROID_KEY_PASS }}
-        run: |
-          for v in K1 K2 K3 K4; do
-            if [ -z "${!v}" ]; then echo "::error::Secret belum diisi. Tambahkan ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS di Settings > Secrets and variables > Actions"; exit 1; fi
-          done
       - name: Versi otomatis
         run: |
           V="$(tr -d '[:space:]' < VERSION).${GITHUB_RUN_NUMBER}"
@@ -43,7 +33,18 @@ jobs:
           ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+          ALLOW_TEST_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' && '1' || '' }}
         run: bash build.sh
+      - name: Cek secrets kunci (gagal jika belum diisi)
+        env:
+          K1: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          K2: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          K3: ${{ secrets.ANDROID_KEY_ALIAS }}
+          K4: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          for v in K1 K2 K3 K4; do
+            if [ -z "${!v}" ]; then echo "::error::Secret belum diisi. Tambahkan ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS di Settings > Secrets and variables > Actions"; exit 1; fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: FrenixBoat-v${{ env.VERSION }}
