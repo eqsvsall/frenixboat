@@ -31,7 +31,7 @@ class Game {
  float[] outline(){return twin?OUT_TWIN:OUT_SINGLE;}
  float top(){return top(twin);}
  void say(String text){message=text;until=System.currentTimeMillis()+3100;}
- void camera(int n){cam=n%5;orbit=new float[]{.22f,1.38f,.03f,.21f,2.25f}[cam];tilt=new float[]{.32f,.14f,1.19f,-.19f,.19f}[cam];zoom=new float[]{10.4f,8.4f,13,8.4f,5.8f}[cam];tour=false;}
+ void camera(int n){cam=n%6;if(cam==5){orbit=tilt=0;tour=false;say("Kamera kemudi kabin: geser untuk menoleh");return;}orbit=new float[]{.22f,1.38f,.03f,.21f,2.25f}[cam];tilt=new float[]{.32f,.14f,1.19f,-.19f,.19f}[cam];zoom=new float[]{10.4f,8.4f,13,8.4f,5.8f}[cam];tour=false;}
  static float rand(int i,int j,int salt){int k=i*747796405^j*(int)2891336453L^salt;k=(k^(k>>>16))*0x7feb352d;k=(k^(k>>>15))*0x846ca68b;return ((k^(k>>>16))&0xffffffffL)/4294967296f;}
  static int tile(float x){return (int)floor((x+32)/64);}
  static boolean home(int i,int j){return abs(i)<=2&&j>=-3&&j<=1;}

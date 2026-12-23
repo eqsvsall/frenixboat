@@ -160,20 +160,27 @@ final class Hud extends View {
   if(tab==3)return i==0?g.name:i==1?app.net.socket==null?"Buat sesi":"Keluar sesi":"Masukkan IP host";
   return i==0?app.version():i==1?Lake.DEVELOPER:app.update.label();
  }
- final String[][] labels={{"Waktu","Cuaca","Grafis"},{"Jenis perahu","Musik lokal","Pemutar"},{"Jenis kontrol","Sudut pandang","Lokasi"},{"Nama","Wi-Fi / hotspot","Gabung sesi"},{"Versi","Developed by","Pembaruan"}};
+ final String[][] labels={{"Waktu","Cuaca","Grafis penuh"},{"Dua mesin","Musik lokal","Pemutar"},{"Jenis kontrol","Sudut pandang","Lokasi"},{"Nama","Wi-Fi / hotspot","Gabung sesi"},{"Versi","Developed by","Pembaruan"}};
  void panel(float x,float y){
-  canvas.drawColor(0x8803141c);pill(x,y,574,334,0xf110272b,21);
-  text("F R E N I X   B O A T    /    Pengaturan",x-258,y-132,15,WHITE,false);text("Tutup",x+227,y-132,13,MINT,true);
-  for(int i=0;i<5;i++){
-   float tx=x+(i-2)*108;pill(tx,y-83,102,40,i==tab?MINT:0xff213c40,12);text(tabs[i],tx,y-83,12.5f,i==tab?INK:WHITE,true);
-  }
+  canvas.drawColor(0x99000000);pill(x,y,574,334,0xf51c1c1e,28);
+  text("Pengaturan",x-260,y-134,21,0xffffffff,false);
+  pill(x+237,y-134,62,28,0xff3a3a3c,14);text("Selesai",x+237,y-134,12,0xff0a84ff,true);
+  pill(x,y-83,540,36,0xff2c2c2e,11);
+  for(int i=0;i<5;i++){float tx=x+(i-2)*108;if(i==tab)pill(tx,y-83,104,30,0xff636366,9);text(tabs[i],tx,y-83,12.5f,0xffffffff,true);}
+  pill(x,y+27,540,162,0xff2c2c2e,16);
   for(int i=0;i<3;i++){
-   float ty=y-27+54*i;text(labels[tab][i],x-252,ty,13,FADE,false);
-   pill(x+104,ty,304,44,0xff234348,12);text(value(i),x+104,ty,14,WHITE,true);
+   float ty=y-27+54*i;if(i>0)line(x-250,ty-27,x+270,ty-27,0xff48484a,.6f);
+   text(labels[tab][i],x-250,ty,14,0xffffffff,false);
+   if(tab==0&&i==2)toggle(x+226,ty,!g.lite);
+   else if(tab==1&&i==0)toggle(x+226,ty,g.twin);
+   else{String v=value(i);p.setTypeface(bold);p.setTextSize(13.5f);
+    text(v,x+238-p.measureText(v),ty,13.5f,0xff98989f,false);
+    line(x+248,ty-5,x+253,ty,0xff636366,2);line(x+253,ty,x+248,ty+5,0xff636366,2);}
   }
-  String note=tab==3?"#"+app.net.id+"   ·   "+app.net.status:tab==2?new String[]{"Tahan tombol untuk berlayar","Geser tuas untuk arah dan kecepatan","Putar roda satu lingkaran penuh atau lebih, tahan gas"}[g.controls]:tab==1?"Satu mesin sekitar 50 km/j  ·  dua mesin sekitar 90 km/j":tab==4?"Frenix Boat  ·  github.com/"+Lake.REPO:"Ketuk nilai untuk mengganti pilihan";
-  text(note,x,y+135,12,MINT,true);
+  String note=tab==3?"#"+app.net.id+"  "+app.net.status:tab==2?new String[]{"Tahan tombol untuk berlayar","Geser tuas untuk arah dan kecepatan","Putar roda kemudi, tahan gas"}[g.controls]:tab==1?"Satu mesin sekitar 50 km/j, dua mesin sekitar 90 km/j":tab==4?"github.com/"+Lake.REPO:"Ketuk baris untuk mengganti pilihan";
+  text(note,x-250,y+128,11,0xff8e8e93,false);
  }
+ void toggle(float x,float y,boolean on){pill(x,y,50,30,on?0xff30d158:0xff48484a,15);disk(x+(on?10:-10),y,13,0xffffffff);}
  void action(int row){
   if(tab==0){if(row==0)g.day=(g.day+1)%3;else if(row==1)g.rain=(g.rain+1)%3;else g.lite=!g.lite;}
   else if(tab==1){
@@ -195,7 +202,7 @@ final class Hud extends View {
    float u=x-w*.5f,v=y-h*.5f;
    if(abs(u)>287||abs(v)>167||v< -106&&u>168){tab=-1;return;}
    if(abs(v+83)<23&&abs(u)<270){tab=(int)((u+270)/108);return;}
-   int r=round((v+27)/54);if(u> -48&&u<256&&r>=0&&r<=2&&abs(v+27-54*r)<23)action(r);return;
+   int r=round((v+27)/54);if(abs(u)<270&&r>=0&&r<=2&&abs(v+27-54*r)<27)action(r);return;
   }
   if(y<59&&x>w-150){
    clear();if(x>w-57)hidden=true;else if(x>w-103)tab=0;else app.music(false);return;

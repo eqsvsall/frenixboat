@@ -363,6 +363,17 @@ final class BoatMesh {
   b.style(STEEL,1,.25f);b.box(hx+.52f,.58f,z0+.80f,.16f,.05f,.30f);
   b.push();b.tr(hx+.52f,.60f,z0+.86f);b.rot(-35,1,0,0);b.style(0x15191d,0,.4f);b.cyl(.012f,.012f,.20f,8,true);
   b.tr(0,.20f,0);b.style(ORANGE,0,.4f);b.sphere(0,0,0,.032f,.032f,.032f,10);b.pop();
+  // atap kabin (T-top) dan tiangnya
+  b.style(STEEL,1,.2f);
+  for(int sg=-1;sg<=1;sg+=2){float px=sg*(wS-.08f);b.rod(px,floorY(),z0+.55f,px,2.02f,z0+.75f,.026f,10);b.rod(px,floorY(),z0+1.85f,px,2.02f,z0+1.65f,.026f,10);}
+  b.style(WHITE,0,.2f);b.box(0,2.05f,z0+1.2f,wS*2f,.06f,1.5f);
+  b.style(NAVY,0,.3f);b.box(0,2.09f,z0+1.2f,wS*1.7f,.03f,1.2f);
+  // lampu navigasi: merah kiri, hijau kanan
+  b.style(0xff2a2a,0,.1f);b.sphere(-wS,2.09f,z0+.55f,.04f,.04f,.04f,10);
+  b.style(0x22ff66,0,.1f);b.sphere(wS,2.09f,z0+.55f,.04f,.04f,.04f,10);
+  // kompas kubah dan dasbor anti-silau
+  b.style(0x15191d,0,.7f);b.box(0,.884f,z0+.22f,wS*1.8f,.012f,.2f);
+  b.style(0x0a0d10,.4f,.08f);b.sphere(hx,.91f,z0+.24f,.06f,.045f,.06f,14);
   // kaca depan: bingkai
   float wz=z0+.12f,wy=.88f,top=wy+.46f;
   float[][] arch=new float[13][3];

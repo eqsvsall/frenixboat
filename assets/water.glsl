@@ -19,7 +19,8 @@ vec3 waterNormal(vec2 p,float d){
  s+=texture(normalMap,u.yx*.062+vec2(.013,-.009)*t).gr*.56;
  s+=texture(normalMap,u*.138-vec2(.031,.019)*t).rg*.32;
  s+=texture(normalMap,u*.281+vec2(.016,-.035)*t).gr*.179;
- s=(s-1.0295)*(.406+wind*.37);
+ s+=texture(normalMap,u*.57+vec2(-.041,.027)*t).rg*.09*(1.-smoothstep(8.,40.,d));
+ s=(s-1.0743)*(.406+wind*.37);
  s.x+=.031*sin(dot(p,vec2(1.4,.79))+t*1.3);
  s.y+=.027*cos(dot(p,vec2(-.691,1.045))-t*1.35);
  return normalize(vec3(s.x,1.,s.y));
@@ -52,7 +53,7 @@ vec3 lake(vec3 dir,float df,vec3 base,bool below){
  vec2 refuv=vec2(uv0.x,1.-uv0.y)+n.xz*vec2(.159,.42)*smoothstep(.02,.52,deep);
  refuv=clamp(refuv,.001,.999);
  vec3 mir=texture(reflection,refuv).rgb;
- float fres=.081+.886*pow(1.-theta,4.4);
+ float fres=.025+.955*pow(1.-theta,5.);
  vec3 c=mix(body,mir*vec3(.86,.944,.97),fres);
  float spec=clamp(dot(sun,refl),0.,1.);
  float streak=pow(max(.0,dot(normalize(refl.xz),normalize(sun.xz))),24.);
@@ -115,6 +116,7 @@ void main(){
    if(!below)c+=(avg-texture(viewMap,uv0).rgb)*smoothstep(.07,.47,length(v1-v2)+length(v3-v4))*.52;
  }
  c=lens(grade(c,dir),uv0);
+ c=mix(c,clamp(c,0.,1.)*clamp(c,0.,1.)*(3.-2.*clamp(c,0.,1.)),.16);
  vec2 center=uv0-.5;
  c*=1.055-.51*dot(center,center);
  c=clamp((c-.35)*1.066+.35,0.,1.);

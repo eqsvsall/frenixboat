@@ -315,12 +315,24 @@ final class Scene implements GLSurfaceView.Renderer {
   cy=max(cy,g.height(cx,cz)+(cy<0?.33f:.82f));
   if(abs(cy)<.06f)cy=cy<0?-.06f:.06f;
   if(below&&cy>0)g.splash=.84f;below=cy<0;
+  boolean fpv=g.cam==5;float tx=g.x,tz=g.z,ty=0;
+  if(fpv){
+   float[] m=new float[16],eye={BoatMesh.helmX(g.twin),1.52f,BoatMesh.dz(g.twin)+.55f,1},e=new float[4],t=new float[4];
+   Matrix.setIdentityM(m,0);Matrix.translateM(m,0,g.x,g.bob,g.z);Matrix.rotateM(m,0,-g.angle*57.29578f,0,1,0);
+   Matrix.rotateM(m,0,g.pitch*57.29578f,1,0,0);Matrix.rotateM(m,0,g.roll*57.29578f,0,0,1);
+   float yaw=g.orbit,pit=Math.max(-.9f,Math.min(.6f,-.13f-g.tilt));
+   float[] at={eye[0]+10*s(yaw)*c(pit),eye[1]+10*s(pit),eye[2]-10*c(yaw)*c(pit),1};
+   Matrix.multiplyMV(e,0,m,0,eye,0);Matrix.multiplyMV(t,0,m,0,at,0);
+   cx=e[0];cy=e[1];cz=e[2];tx=t[0];ty=t[1];tz=t[2];below=false;
+  }
   aim=-.34f+1.7f*smooth(-.74f,1.05f,cy);
   Matrix.perspectiveM(proj,0,54,(float)width/height,.065f,900);
+  if(fpv){aim=ty;Matrix.perspectiveM(proj,0,66,(float)width/height,.065f,900);}
+  else Matrix.perspectiveM(proj,0,54+8*min(1f,abs(g.speed)/25f),(float)width/height,.065f,900);
   if(!below&&(!small||frame%2==0)){
-   pass=1;cy=-cy;setView(g.x,-aim,g.z);mirror.bind();drawWorld();cy=-cy;
+   pass=1;cy=-cy;setView(tx,-aim,tz);mirror.bind();drawWorld();cy=-cy;
   }
-  pass=0;setView(g.x,aim,g.z);main.bind();drawWorld();
+  pass=0;setView(tx,aim,tz);main.bind();drawWorld();
   app.net.project(vp,width,height);
   view[12]=view[13]=view[14]=0;
   Matrix.multiplyMM(temp,0,proj,0,view,0);Matrix.invertM(inv,0,temp,0);
@@ -356,7 +368,7 @@ final class Scene implements GLSurfaceView.Renderer {
   hull.use();
   hull.m("modelMatrix",pose);boatParts.get("HULL"+k).draw();
   if(driver){
-   boatPart("DRIVER"+k,pose);
+   if(!(g.cam==5&&x==g.x&&z==g.z))boatPart("DRIVER"+k,pose);
    local(BoatMesh.helmX(tw),BoatMesh.wheelY(),BoatMesh.wheelZ(tw));
    Matrix.rotateM(part,0,-35,1,0,0);Matrix.rotateM(part,0,-wheel*57.29578f,0,0,1);
    Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("WHEEL",world);
