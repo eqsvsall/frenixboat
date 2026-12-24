@@ -51,7 +51,7 @@ final class Hud extends View {
  }
  void lobbyTap(float x,float y){
   float u=x-w*.5f,top=h*.5f-140;if(abs(u)>185)return;
-  if(abs(y-top-322)<24){lobby=false;g.camera(0);return;}
+  if(abs(y-top-322)<24){lobby=false;g.on=false;g.say("Ketuk kunci buat nyalain mesin");g.camera(0);return;}
   int i=round((y-top-74)/48);if(i<0||i>4||abs(y-top-74-48*i)>24)return;
   if(i==0)app.edit(false);else if(i==1){g.twin=!g.twin;app.save();}
   else if(i==2){if(app.net.socket!=null)app.net.stop();else app.net.open("");}
@@ -61,7 +61,7 @@ final class Hud extends View {
   float x=w-54,y=h-92;card(x,y,58,150,0xb01c1c1e,29);
   line(x,y-52,x,y+52,0xff636366,4);line(x-12,y,x+12,y,0xff98989f,1);
   card(x,y-lever*52,44,26,lever==0?0xffd1d1d6:0xff0a84ff,13);
-  text("Maju",x-52,y-52,10,WHITE,true);text("Mundur",x-52,y+52,10,WHITE,true);
+  text("Maju",x,y-84,10,WHITE,true);text("Mundur",x,y+84,10,WHITE,true);
  }
  void pull(float y){lever=limit((h-92-y)/52,-1,1);if(abs(lever)<.14f)lever=0;g.thrust=lever;g.tour=false;}
  Bitmap logo;
@@ -73,10 +73,13 @@ final class Hud extends View {
   else if(fishState==2&&now>fishAt){fishState=0;g.say("Yah, ikannya lepas");}
   if(fishState>0){float bob=h-112+(float)Math.sin(now*(fishState==2?.03:.004))*(fishState==2?9:4);
    line(mid,h-175,mid,bob,0xccffffff,1);disk(mid,bob,8,0xffe0362f);disk(mid,bob-4,4,0xffffffff);}
+  card(mid+125,h-40,62,42,g.on?0xff30d158:0xffb3261e,21);
+  disk(mid+112,h-40,7,0xffffffff);line(mid+116,h-40,mid+142,h-40,0xffffffff,4);line(mid+136,h-40,mid+136,h-32,0xffffffff,3);
   card(mid,h-40,170,42,fishState==2?0xffd99a1c:0xc01c1c1e,21);
   text(fishState==0?"Mancing":fishState==1?"Menunggu ikan...":"TARIK!",mid,h-40,14,0xffffffff,true);
  }
  boolean fishTap(float x,float y){
+  if(abs(x-w*.5f-125)<34&&abs(y-h+40)<24){g.on=!g.on;g.startAt=System.currentTimeMillis();g.say(g.on?"Mesin dinyalakan":"Mesin dimatikan");return true;}
   if(abs(g.speed)>1.5f||abs(x-w*.5f)>85||abs(y-h+40)>22)return false;
   if(fishState==0){fishState=1;fishAt=System.currentTimeMillis()+3000+(long)(Math.random()*5000);}
   else if(fishState==1)fishState=0;

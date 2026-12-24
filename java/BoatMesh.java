@@ -147,7 +147,7 @@ final class BoatMesh {
   }
   /** batang dari titik a ke b */
   void rod(float ax,float ay,float az,float bx,float by,float bz,float r,int seg){
-   seg=Math.max(seg,14);
+   seg=Math.max(seg,8);
    float dx=bx-ax,dy=by-ay,dz=bz-az,len=(float)sqrt(dx*dx+dy*dy+dz*dz);
    if(len<1e-5f)return;
    push();tr(ax,ay,az);
@@ -158,7 +158,7 @@ final class BoatMesh {
    cyl(r,r,len,seg,true);pop();
   }
   void sphere(float cx,float cy,float cz,float rx,float ry,float rz,int seg){
-   seg=Math.max(seg,28);int rings=seg/2;float[][][] P=new float[rings+1][seg+1][3];
+   seg=Math.max(seg,18);int rings=seg/2;float[][][] P=new float[rings+1][seg+1][3];
    push();tr(cx,cy,cz);sc(rx,ry,rz);
    int[] ids=new int[(rings+1)*(seg+1)];
    for(int i=0;i<=rings;i++)for(int j=0;j<=seg;j++){
@@ -380,6 +380,8 @@ final class BoatMesh {
   // lampu navigasi: merah kiri, hijau kanan
   b.style(0xff2a2a,0,.1f);b.sphere(-wS+.05f,.92f,z0+.2f,.04f,.04f,.04f,10);
   b.style(0x22ff66,0,.1f);b.sphere(wS-.05f,.92f,z0+.2f,.04f,.04f,.04f,10);
+  b.style(0x15191d,0,.4f);b.box(hx+.29f,.76f,z0+.63f,.11f,.10f,.14f);
+  b.style(STEEL,1,.15f);b.sphere(hx-.27f,.78f,z0+.59f,.035f,.035f,.02f,16);b.box(hx-.27f,.78f,z0+.625f,.012f,.045f,.05f);
   // kompas kubah dan dasbor anti-silau
   b.style(0x15191d,0,.7f);b.box(0,.884f,z0+.22f,wS*1.8f,.012f,.2f);
   b.style(0x0a0d10,.4f,.08f);b.sphere(hx,.91f,z0+.24f,.06f,.045f,.06f,14);

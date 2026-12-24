@@ -16,6 +16,9 @@ final class EngineSound extends Thread{
     double motor=Math.sin(a*2*Math.PI)+.5*Math.sin(a*4*Math.PI)+.3*Math.sin(a*8*Math.PI)+.45*Math.sin(b*2*Math.PI);
     float n=r.nextFloat()*2-1;low+=(n-low)*.12f;water+=(speed-water)*.001f;
     double v=motor*(.07+.12*rev)*(.82+.18*Math.sin(a*Math.PI))+low*(.04+.4*water);
+    long since=System.currentTimeMillis()-g.startAt;
+    if(!g.on)v=low*.4*water;
+    else if(since<1100){a=(a+0)%1;double crank=Math.max(0,Math.sin(since*.001*9*2*Math.PI));v=(n*.12+Math.sin(since*.001*95*2*Math.PI)*.2)*crank;}
     out[i]=(short)(Math.max(-1,Math.min(1,v))*26000);
    }
    t.write(out,0,out.length);

@@ -64,7 +64,7 @@ vec3 lake(vec3 dir,float df,vec3 base,bool below){
  vec2 q=p.xz-craft.xz;
  if(max(abs(q.x),abs(q.y))<21.){
   vec2 uv=(q+n.xz*2.1)/42.+.5;
-  float pattern=foamWake(q)*(1.-smoothstep(9.,20.8,max(abs(q.x),abs(q.y))));
+  float pattern=min(1.,foamWake(q)*1.6)*(1.-smoothstep(9.,20.8,max(abs(q.x),abs(q.y))));
   vec2 r=p.xz*2.25+clockT*.44;
   float a=noise2(r*2.74+n.xz*2.54)+.67*noise2(r*6.-clockT*.46)+.36*noise2(r*11.);
   float white=smoothstep(.958,1.74,a+pattern*.68);

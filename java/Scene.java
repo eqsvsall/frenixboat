@@ -232,7 +232,7 @@ final class Scene implements GLSurfaceView.Renderer {
  void fail(Exception e){broken=true;android.util.Log.e("FrenixBoat","OpenGL",e);g.say("Grafis gagal: "+e.getMessage());g.until=Long.MAX_VALUE;}
  void resize(){
   if(main!=null){main.free();mirror.free();shadow.free();}
-  small=g.lite;float scale=min(1f,(small?960f:2560f)/max(width,height));
+  small=g.lite;float scale=min(1f,(small?960f:1920f)/max(width,height));
   int w=max(1,(int)(width*scale)),h=max(1,(int)(height*scale));
   main=new Target(w,h);mirror=new Target(max(1,w*2/5),max(1,h*2/5));shadow=new Target(small?1024:2048,small?1024:2048);shadowX=99999;
  }
@@ -251,8 +251,8 @@ final class Scene implements GLSurfaceView.Renderer {
    }
    v.flip();idx.flip();m.count=6144;m.vbo=upload(GL_ARRAY_BUFFER,v,v.capacity());m.ibo=upload(GL_ELEMENT_ARRAY_BUFFER,idx,idx.capacity());
    ground=make(m,"GROUND",maps.get("earth"),0,null,programs.get("GROUND"));
-   Random r=new Random(i*31337+j*17539);ByteBuffer data=direct(76*180);int n=0;
-   for(int k=0;k<480&&n<180;k++){
+   Random r=new Random(i*31337+j*17539);ByteBuffer data=direct(76*120);int n=0;
+   for(int k=0;k<320&&n<120;k++){
     float x=i*64+r.nextFloat()*48-24,z=j*64+r.nextFloat()*48-24,y=island(x,z);
     if(y<.41f)continue;
     float w=2+r.nextFloat()*9;
@@ -289,7 +289,7 @@ final class Scene implements GLSurfaceView.Renderer {
    prev.tex("surface",3,it.map);it.draw();
   }
   Program p=programs.get("GROUND");p.use();p.tex("surface",3,maps.get("earth"));for(Chunk ch:chunks)ch.ground.draw();
-  p=tree.program;p.use();p.tex("surface",3,tree.map);for(int k=0;k<3;k++){p.f("turn",k*1.0472f);for(Chunk ch:chunks)if(ch.trees!=null)ch.trees.draw();}
+  p=tree.program;p.use();p.tex("surface",3,tree.map);for(Chunk ch:chunks)if(ch.trees!=null)ch.trees.draw();
   if(pass!=2){body.use();actors();}
   glBindVertexArray(0);
   if(pass==0)drawSpray();
@@ -373,7 +373,7 @@ final class Scene implements GLSurfaceView.Renderer {
    local(BoatMesh.helmX(tw),BoatMesh.wheelY(),BoatMesh.wheelZ(tw));
    Matrix.rotateM(part,0,-35,1,0,0);Matrix.rotateM(part,0,-wheel*57.29578f,0,0,1);
    Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("WHEEL",world);
-   local(BoatMesh.helmX(tw)+.31f,.62f,BoatMesh.zCockpit1(tw)+.86f);
+   local(BoatMesh.helmX(tw)+.29f,.80f,BoatMesh.zCockpit1(tw)+.66f);
    Matrix.rotateM(part,0,x==g.x&&z==g.z?-35*g.thrust:0,1,0,0);
    Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("LEVER",world);
   }

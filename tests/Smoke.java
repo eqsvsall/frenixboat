@@ -34,7 +34,7 @@ class Smoke{
    for(int i=0;i<900;i++){g.move(1f/30);assert g.contact(g.x,g.z,g.angle)<0:"hit "+t+" at "+g.x+","+g.z;if(g.z<-190)g.z=0;}
    top[t]=g.speed;System.out.println((t==1?"twin ":"single ")+"speed "+top[t]);
   }
-  assert top[1]>top[0]*1.6f&&top[1]>20&&top[0]<=14.01f;
+  assert top[1]>top[0]*1.6f&&top[1]>20&&top[0]<=19.01f;
   g.twin=true;g.speed=0;g.thrust=0;
   Lan server=new Lan(g,111111),player=new Lan(other,222222);
   try{

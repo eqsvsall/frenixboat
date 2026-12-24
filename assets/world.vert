@@ -1,7 +1,7 @@
 
  out vec3 wp,vn,tone;
  out vec2 tex;
- uniform float clockT,wind,turn;
+ uniform float clockT,wind;
  void main(){
   tex=uv;
   vec3 p=position;
@@ -17,8 +17,8 @@
   #ifdef TREE
    tex=(vec2(mod(floor(tone.b),4.),floor(tone.b*.25))+.006+tex*.988)/vec2(4.,2.);
    tone.b=tone.g;
-   float ang=turn+instanceMatrix[3].x*.7;
-   p.xz=instanceMatrix[3].xz+vec2(cos(ang),sin(ang))*position.x*length(instanceMatrix[0].xyz);
+   vec2 toCam=normalize(cameraPosition.xz-instanceMatrix[3].xz);
+   p.xz=instanceMatrix[3].xz+vec2(toCam.y,-toCam.x)*position.x*length(instanceMatrix[0].xyz);
    float gust=.6+.4*sin(clockT*.37+p.x*.05+p.z*.07);
    p.x+=uv.y*uv.y*wind*gust*(.13*sin(clockT*1.45+p.z+p.x*.4)+.03*sin(clockT*5.3+p.y*3.+p.x*2.));
   #endif
