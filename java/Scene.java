@@ -198,7 +198,7 @@ final class Scene implements GLSurfaceView.Renderer {
   boatParts.put("WHEEL",partItem(BoatMesh.buildWheel(),hull));
   boatParts.put("LEVER",partItem(BoatMesh.lever(),hull));
   boatParts.put("FISHER",partItem(BoatMesh.fisher(),hull));boatParts.put("DOCK",partItem(BoatMesh.dock(),hull));
-  try(DataInputStream in=new DataInputStream(new BufferedInputStream(assets.open("ship.bin")))){int n=in.readInt();float[] v=new float[n*11];int[] idx=new int[n];for(int i=0;i<v.length;i++)v[i]=in.readFloat();for(int i=0;i<n;i++)idx[i]=i;boatParts.put("SHIP",partItem(new BoatMesh.Part(v,idx),hull));}
+  try(DataInputStream in=new DataInputStream(new BufferedInputStream(assets.open("ship.bin")))){int n=in.readInt();float[] v=new float[n*11];int[] idx=new int[n];for(int i=0;i<v.length;i++)v[i]=in.readFloat();for(int i=0;i<n;i++)idx[i]=i;boatParts.put("SHIP",partItem(new BoatMesh.Part(v,idx),hull));}catch(IOException e){throw new RuntimeException(e);}
   boatParts.put("OUTBOARD",partItem(BoatMesh.outboard(),hull));
   boatParts.put("PROP",partItem(BoatMesh.propeller(),hull));
   // percikan: quad billboard + buffer instance dinamis
