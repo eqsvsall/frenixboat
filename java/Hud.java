@@ -67,7 +67,11 @@ final class Hud extends View {
  Bitmap logo;
  int fishState;long fishAt;
  void fishDraw(float mid){
-  if(abs(g.speed)>1.5f){fishState=0;return;}
+  g.fishing=fishState>0;
+  if(abs(g.speed)>1.5f){fishState=0;g.fishing=false;return;}
+  int bag=app.pref.getInt("bag",0);
+  if(bag>0&&Math.hypot(g.x-19,g.z)<10){int coins=app.pref.getInt("coins",0)+bag*25;app.pref.edit().putInt("bag",0).putInt("coins",coins).apply();g.say("Ikan terjual +"+bag*25+" koin (total "+coins+")");}
+  if(bag>0)text("Ikan di ember: "+bag+" (jual di dermaga)",mid,h-70,11,0xffffffff,true);
   long now=System.currentTimeMillis();
   if(fishState==1&&now>=fishAt){fishState=2;fishAt=now+1800;}
   else if(fishState==2&&now>fishAt){fishState=0;g.say("Yah, ikannya lepas");}
@@ -83,7 +87,7 @@ final class Hud extends View {
   if(abs(g.speed)>1.5f||abs(x-w*.5f)>85||abs(y-h+40)>22)return false;
   if(fishState==0){fishState=1;fishAt=System.currentTimeMillis()+3000+(long)(Math.random()*5000);}
   else if(fishState==1)fishState=0;
-  else{fishState=0;int n=app.pref.getInt("fish",0)+1;app.pref.edit().putInt("fish",n).apply();
+  else{fishState=0;int n=app.pref.getInt("fish",0)+1;app.pref.edit().putInt("fish",n).putInt("bag",app.pref.getInt("bag",0)+1).apply();
    String[] kind={"Nila","Gurame","Patin","Toman"};
    g.say("Dapat "+kind[(int)(Math.random()*4)]+" "+(3+(int)(Math.random()*40))/10f+" kg (total "+n+" ikan)");}
   return true;

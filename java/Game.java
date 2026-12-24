@@ -15,7 +15,11 @@ class Game {
 
  volatile float x,z,angle,speed,time,thrust,steer,tilt=.32f,orbit=.22f,zoom=10.4f,wheel;
  volatile boolean lite,tour,reset,twin;
- volatile int day,rain,controls,cam;
+ volatile int day,rain,controls,cam;volatile boolean fishing;
+ static final int SHIPS=8;
+ /** kapal pesiar berlayar melingkar di laut: {x,z,sudut} */
+ static float[] ship(int i,float t){float r=40+12*(i%3),a=t*5/r+i*2.1f;return new float[]{(i%3-1)*150+r*c(a),-860-85*i+r*s(a),a};}
+ void bump(float[] p){float dx=x-p[0],dz=z-p[1],d=(float)sqrt(dx*dx+dz*dz);if(d<15&&d>.1f){x=p[0]+dx/d*15;z=p[1]+dz/d*15;speed*=.5f;}}
  volatile String name="Pelaut",message="";volatile long until;
  float yawRate,roll,pitch,bob,wind,trip,splash,bolt,planing,gasNow;
  /** putaran tiap mesin 0..1 dan sudut baling-baling (rad) */
@@ -138,9 +142,9 @@ class Game {
   float trim=.095f*smooth(.08f,.42f,ratio)*(1-.55f*smooth(.42f,1f,ratio));
   float a=s(angle),b=-c(angle),v=abs(speed)*.093f;
   float rise=.15f*planing;
-  spring(0,.053f+rise+wave(x,z,time)*wind*(1-.5f*planing)+v*.02f,dt);
-  spring(1,(wave(x+a*1.7f,z+b*1.7f,time)-wave(x-a*1.7f,z-b*1.7f,time))*wind/3.4f*(1-.6f*planing)+trim,dt);
-  spring(2,(wave(x-.8f*b,z+.8f*a,time)-wave(x+.8f*b,z-.8f*a,time))*wind/1.6f-yawRate*abs(speed)*.0105f,dt);
+  spring(0,.053f+rise+wave(x,z,time)*wind*(1+1.5f*min(1,rain))*(1-.5f*planing)+v*.02f,dt);
+  spring(1,(wave(x+a*1.7f,z+b*1.7f,time)-wave(x-a*1.7f,z-b*1.7f,time))*wind*(1+1.5f*min(1,rain))/3.4f*(1-.6f*planing)+trim,dt);
+  spring(2,(wave(x-.8f*b,z+.8f*a,time)-wave(x+.8f*b,z-.8f*a,time))*wind*(1+1.5f*min(1,rain))/1.6f-yawRate*abs(speed)*.0105f,dt);
   bob=spring[0];pitch=spring[1];roll=spring[2];splash=max(0,splash-dt*.65f);
   bolt=rain==2?max(0,1-(time%14)*6):0;
   emit(dt);
@@ -161,7 +165,7 @@ class Game {
    float power=rpm[e];
    float p2=power*power;
    // tetesan: ekor ayam jago di belakang baling-baling
-   accProp+=(8+300*p2*(.55f+.45f*min(1,ratio*1.6f)))*(back?1:.18f)*dt;
+   accProp+=(6+170*p2*(.55f+.45f*min(1,ratio*1.6f)))*(back?1:.18f)*dt;
    while(accProp>=1){
     accProp-=1;
     float push=back?-(2.2f+7.5f*power):.4f;
@@ -171,7 +175,7 @@ class Game {
     fx.spawn(px+(rr()-.5f)*.25f,.04f,pz+(rr()-.5f)*.25f,vx,vy,vz,.055f+.09f*rr(),.4f,.62f+.3f*rr(),.85f,0);
    }
    // kabut dan buih putih
-   accMist+=(8+150*p2)*(back?1:.2f)*dt;
+   accMist+=(4+60*p2)*(back?1:.2f)*dt;
    while(accMist>=1){
     accMist-=1;
     float push=back?-(1+3.5f*power):.2f;

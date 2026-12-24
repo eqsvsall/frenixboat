@@ -19,9 +19,7 @@ vec3 waterNormal(vec2 p,float d){
  s+=texture(normalMap,u.yx*.062+vec2(.013,-.009)*t).gr*.56;
  s+=texture(normalMap,u*.138-vec2(.031,.019)*t).rg*.32;
  s+=texture(normalMap,u*.281+vec2(.016,-.035)*t).gr*.179;
- s+=texture(normalMap,u*.57+vec2(-.041,.027)*t).rg*.09*(1.-smoothstep(8.,40.,d));
- s+=texture(normalMap,u*1.37+vec2(.053,.061)*t).rg*.05*(1.-smoothstep(4.,20.,d));
- s=(s-1.1001)*(.406+wind*.37);
+ s=(s-1.0295)*(.406+wind*.37);
  s.x+=.031*sin(dot(p,vec2(1.4,.79))+t*1.3);
  s.y+=.027*cos(dot(p,vec2(-.691,1.045))-t*1.35);
  return normalize(vec3(s.x,1.,s.y));
@@ -88,7 +86,7 @@ void main(){
  float dw=-cameraPosition.y/dir.y;
  if(dw>0. && dw<45.){
   vec2 at=cameraPosition.xz+dw*dir.xz;
-  float wave=(.04*sin(dot(at,vec2(1.4,.79))+clockT*1.3)+.044*sin(dot(at,vec2(-.691,1.045))-clockT*1.35))*min(wind,1.3);
+  float wave=(.04*sin(dot(at,vec2(1.4,.79))+clockT*1.3)+.044*sin(dot(at,vec2(-.691,1.045))-clockT*1.35))*min(wind,1.3)*(1.+1.5*min(float(rain),1.));
   dw+=wave/dir.y*(1.-smoothstep(14.,45.,dw));
  }
  bool below=cameraPosition.y<0.;
@@ -120,6 +118,7 @@ void main(){
    if(!below)c+=(avg-texture(viewMap,uv0).rgb)*smoothstep(.07,.47,length(v1-v2)+length(v3-v4))*.52;
  }
  c=lens(grade(c,dir),uv0);
+ c+=vec3(.45,.5,.62)*min(float(rain),1.)*step(.985,fract(sin(floor(clockT*9.))*437.5));
  c=mix(c,clamp(c,0.,1.)*clamp(c,0.,1.)*(3.-2.*clamp(c,0.,1.)),.16);
  vec2 center=uv0-.5;
  c*=1.055-.51*dot(center,center);

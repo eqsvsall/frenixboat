@@ -171,6 +171,7 @@ final class Scene implements GLSurfaceView.Renderer {
   }
   g.rocks=new float[b.getInt()*3];b.asFloatBuffer().get(g.rocks);
   for(int i=0;i+2<g.rocks.length;i+=3)if(Game.clear(g.rocks[i],g.rocks[i+1])>.12f)g.rocks[i+2]=-100;
+  float[] r=Arrays.copyOf(g.rocks,g.rocks.length+9);System.arraycopy(new float[]{21,-6,2,21,0,2,21,6,2},0,r,g.rocks.length,9);g.rocks=r;
   buildBoat();
   b=read("flight.bin");
   for(String name:new String[]{"Jet","Gull","Wing"}){
@@ -196,6 +197,8 @@ final class Scene implements GLSurfaceView.Renderer {
   }
   boatParts.put("WHEEL",partItem(BoatMesh.buildWheel(),hull));
   boatParts.put("LEVER",partItem(BoatMesh.lever(),hull));
+  boatParts.put("FISHER",partItem(BoatMesh.fisher(),hull));boatParts.put("DOCK",partItem(BoatMesh.dock(),hull));
+  try(DataInputStream in=new DataInputStream(new BufferedInputStream(assets.open("ship.bin")))){int n=in.readInt();float[] v=new float[n*11];int[] idx=new int[n];for(int i=0;i<v.length;i++)v[i]=in.readFloat();for(int i=0;i<n;i++)idx[i]=i;boatParts.put("SHIP",partItem(new BoatMesh.Part(v,idx),hull));}
   boatParts.put("OUTBOARD",partItem(BoatMesh.outboard(),hull));
   boatParts.put("PROP",partItem(BoatMesh.propeller(),hull));
   // percikan: quad billboard + buffer instance dinamis
@@ -232,9 +235,9 @@ final class Scene implements GLSurfaceView.Renderer {
  void fail(Exception e){broken=true;android.util.Log.e("FrenixBoat","OpenGL",e);g.say("Grafis gagal: "+e.getMessage());g.until=Long.MAX_VALUE;}
  void resize(){
   if(main!=null){main.free();mirror.free();shadow.free();}
-  small=g.lite;float scale=min(1f,(small?960f:2560f)/max(width,height));
+  small=g.lite;float scale=min(1f,(small?960f:1440f)/max(width,height));
   int w=max(1,(int)(width*scale)),h=max(1,(int)(height*scale));
-  main=new Target(w,h);mirror=new Target(max(1,w*(small?2:3)/5),max(1,h*(small?2:3)/5));shadow=new Target(small?1024:3072,small?1024:3072);shadowX=99999;
+  main=new Target(w,h);mirror=new Target(max(1,w*(small?1:2)/5),max(1,h*(small?1:2)/5));shadow=new Target(small?512:1024,small?512:1024);shadowX=99999;
  }
  @Override public void onSurfaceChanged(GL10 unused,int w,int h){width=w;height=h;if(!broken)try{resize();}catch(Exception e){fail(e);}}
  class Chunk{
@@ -251,8 +254,8 @@ final class Scene implements GLSurfaceView.Renderer {
    }
    v.flip();idx.flip();m.count=6144;m.vbo=upload(GL_ARRAY_BUFFER,v,v.capacity());m.ibo=upload(GL_ELEMENT_ARRAY_BUFFER,idx,idx.capacity());
    ground=make(m,"GROUND",maps.get("earth"),0,null,programs.get("GROUND"));
-   Random r=new Random(i*31337+j*17539);ByteBuffer data=direct(76*120);int n=0;
-   for(int k=0;k<320&&n<120;k++){
+   Random r=new Random(i*31337+j*17539);ByteBuffer data=direct(76*70);int n=0;
+   for(int k=0;k<200&&n<70;k++){
     float x=i*64+r.nextFloat()*48-24,z=j*64+r.nextFloat()*48-24,y=island(x,z);
     if(y<.41f)continue;
     float w=2+r.nextFloat()*9;
@@ -330,7 +333,7 @@ final class Scene implements GLSurfaceView.Renderer {
   Matrix.perspectiveM(proj,0,54,(float)width/height,.065f,900);
   if(fpv){aim=ty;Matrix.perspectiveM(proj,0,66,(float)width/height,.065f,900);}
   else Matrix.perspectiveM(proj,0,54+8*min(1f,abs(g.speed)/25f),(float)width/height,.065f,900);
-  if(!below&&(!small||frame%2==0)){
+  if(!below&&frame%2==0){
    pass=1;cy=-cy;setView(tx,-aim,tz);mirror.bind();drawWorld();cy=-cy;
   }
   pass=0;setView(tx,aim,tz);main.bind();drawWorld();
@@ -369,7 +372,8 @@ final class Scene implements GLSurfaceView.Renderer {
   hull.use();
   hull.m("modelMatrix",pose);boatParts.get("HULL"+k).draw();
   if(driver){
-   if(!(g.cam==5&&x==g.x&&z==g.z))boatPart("DRIVER"+k,pose);
+   if(g.fishing&&x==g.x&&z==g.z){local(0,BoatMesh.floorY(),BoatMesh.dz(tw)+1f);Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("FISHER",world);}
+   else if(!(g.cam==5&&x==g.x&&z==g.z))boatPart("DRIVER"+k,pose);
    local(BoatMesh.helmX(tw),BoatMesh.wheelY(),BoatMesh.wheelZ(tw));
    Matrix.rotateM(part,0,-35,1,0,0);Matrix.rotateM(part,0,-wheel*57.29578f,0,0,1);
    Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("WHEEL",world);
@@ -392,6 +396,9 @@ final class Scene implements GLSurfaceView.Renderer {
  }
  float flyX,flyZ;int route=-1;
  void actors(){
+  Matrix.setIdentityM(pose,0);hull.use();boatPart("DOCK",pose);
+  for(int i=0;i<Game.SHIPS;i++){float[] p=Game.ship(i,g.time);g.bump(p);if(Math.hypot(p[0]-g.x,p[1]-g.z)>600)continue;
+   Matrix.setIdentityM(pose,0);Matrix.translateM(pose,0,p[0],0,p[1]);Matrix.rotateM(pose,0,180-p[2]*57.29578f,0,1,0);hull.use();boatPart("SHIP",pose);}
   boat(g.x,g.bob,g.z,g.angle,g.pitch,g.roll,g.twin,g.rpm[0],g.rpm[1],g.prop[0],g.prop[1],g.engineYaw,g.wheel,true);
   for(Lan.Peer peer:app.net.people.values())if(peer.dist<340){
    float spin=g.time*(6+40*peer.power);
