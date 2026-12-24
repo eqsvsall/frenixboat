@@ -53,6 +53,9 @@ void main(){
  c*=texture(surface,tex).rgb;
  #endif
  #ifdef TREE
+ float hue=noise2(wp.xz*.11);
+ c*=mix(vec3(.82,.95,.78),vec3(1.16,1.08,.82),hue);
+ c+=image.rgb*vec3(.32,.36,.08)*pow(max(0.,dot(normalize(wp-cameraPosition),sun)),5.)*lit;
  c*=(vec3(.5,.61,.68)+lit*vec3(.57,.5,.32))*(.62+.38*smoothstep(.0,6.,wp.y));
  #elif defined(LEAF) || defined(REED)
  c*=amb*.89+lit*key*(.23+.5*abs(lam));

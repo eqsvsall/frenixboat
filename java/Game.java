@@ -5,7 +5,7 @@ class Game {
  static float c(float a){return (float)cos(a);}
  static float limit(float v,float a,float b){return min(b,max(a,v));}
  static float smooth(float a,float b,float v){float t=limit((v-a)/(b-a),0,1);return t*t*(3-2*t);}
- static float wave(float x,float z,float t){return .045f*s(1.4f*x+.79f*z+t*1.3f)+.05f*s(-.691f*x+1.045f*z-t*1.35f);}
+ static float wave(float x,float z,float t){return .021f*s(1.4f*x+.79f*z+t*1.3f)+.023f*s(-.691f*x+1.045f*z-t*1.35f);}
 
  /** kecepatan maksimum (m/s): satu mesin 14 (50 km/j), dua mesin 25 (90 km/j) */
  static float top(boolean twin){return twin?25f:14f;}
@@ -29,7 +29,7 @@ class Game {
  static final float[] OUT_SINGLE={0,-3.1f,.62f,-2.3f,-.62f,-2.3f,.98f,-1.0f,-.98f,-1.0f,1.1f,.4f,-1.1f,.4f,1.08f,1.9f,-1.08f,1.9f,1.04f,3.15f,-1.04f,3.15f,0,3.7f};
  static final float[] OUT_TWIN={0,-3.7f,.72f,-2.8f,-.72f,-2.8f,1.12f,-1.3f,-1.12f,-1.3f,1.32f,.4f,-1.32f,.4f,1.3f,2.2f,-1.3f,2.2f,1.25f,3.7f,-1.25f,3.7f,.8f,4.3f,-.8f,4.3f};
  float[] outline(){return twin?OUT_TWIN:OUT_SINGLE;}
- float boost=1;float top(){return top(twin)*boost;}
+ float top(){return top(twin);}
  void say(String text){message=text;until=System.currentTimeMillis()+3100;}
  void camera(int n){cam=n%6;if(cam==5){orbit=tilt=0;tour=false;say("Kamera kemudi kabin: geser untuk menoleh");return;}orbit=new float[]{.22f,1.38f,.03f,.21f,2.25f}[cam];tilt=new float[]{.32f,.14f,1.19f,-.19f,.19f}[cam];zoom=new float[]{10.4f,8.4f,13,8.4f,5.8f}[cam];tour=false;}
  static float rand(int i,int j,int salt){int k=i*747796405^j*(int)2891336453L^salt;k=(k^(k>>>16))*0x7feb352d;k=(k^(k>>>15))*0x846ca68b;return ((k^(k>>>16))&0xffffffffL)/4294967296f;}
@@ -40,7 +40,9 @@ class Game {
  /** daerah tengah danau yang dikosongkan dari pulau bawaan: x -92..94, z -205..70 */
  static float clear(float x,float z){
   float dx=max(0,max(-132-x,x-134)),dz=max(0,max(-216-z,z-86));
-  return 1-smooth(0,26,(float)sqrt(dx*dx+dz*dz));
+  float lake=1-smooth(0,26,(float)sqrt(dx*dx+dz*dz));
+  float mx=max(0,abs(x)-18),mz=max(0,max(-240-z,z+180));
+  return max(lake,1-smooth(0,14,(float)sqrt(mx*mx+mz*mz)));
  }
  /** turunkan medan di daerah kosong ke dasar danau. a = array vertex (stride 11) */
  static void carve(float[] a){
@@ -52,10 +54,19 @@ class Game {
    a[k+3]*=1-w;a[k+4]=a[k+4]*(1-w)+w;a[k+5]*=1-w;
   }
  }
+ /** tengah alur sungai: dari tepi utara danau (z=-224) sampai muara (z=-800) */
+ static float riverX(float z){return 38*s((z+224)*.017f);}
  static float island(float x,float z){
+  if(z<-223&&z>-800){
+   float d=abs(x-riverX(z));
+   if(d<140){
+    float e=d-18,y=e<0?max(-3.5f,e*.35f):min(5f,e*.2f)+.25f*s(x*.31f)*c(z*.23f);
+    return y+(-6-y)*smooth(110,140,d);
+   }
+  }
   int i=tile(x),j=tile(z);
   // pulau liar dibuat jarang supaya perairan terbuka luas
-  if(rand(i,j,9)<.6f)return -6+.2f*s(x*.3f)*c(z*.2f);
+  if(rand(i,j,9)<(z<=-800?.8f:.6f))return -6+.2f*s(x*.3f)*c(z*.2f);
   float u=x-64*i-(rand(i,j,3)-.5f)*9,v=z-64*j-(rand(i,j,4)-.5f)*9;
   float a=u/(8+rand(i,j,1)*11),b=v/(8+rand(i,j,2)*11);
   return limit((1-a*a-b*b-.14f*s(u*.45f)*c(v*.23f))*(3.2f+6*rand(i,j,6))+.22f*s(u+v*1.4f)+.07f*c(v*3),-6,11);

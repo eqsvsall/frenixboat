@@ -29,6 +29,7 @@ vec3 lake(vec3 dir,float df,vec3 base,bool below){
  float dist=-cameraPosition.y/dir.y;
  vec3 p=cameraPosition+dir*dist;
  vec3 n=waterNormal(p.xz,dist);
+ n=normalize(vec3(n.x,n.y/(.45+1.1*noise2(p.xz*.035+clockT*.04)),n.z));
  float theta=clamp(abs(dot(-dir,n)),0.,1.);
  vec3 refl=reflect(dir,n);
  float shadow=mix(.093,1.,shade(p))*mix(.21,1.,hullShade(p));
@@ -76,6 +77,7 @@ vec3 lake(vec3 dir,float df,vec3 base,bool below){
  vec2 local=p.xz-craft.xz;
  float contact=length(vec2(dot(local,heading.zx*vec2(-1.,1.)),dot(local,heading.xz)*.367));
  c*=mix(.59,1.,smoothstep(.77,1.31,contact/(hull.x/1.1)));
+ c=mix(c,vec3(.82,.88,.87)*(.6+.4*shadow),(1.-smoothstep(0.,.6,deep))*smoothstep(.45,.75,noise2(p.xz*2.5+clockT*.3))*.55);
  return mix(c,haze(dir),smoothstep(61.,230.,dist)*.78);
 }
 void main(){
@@ -84,7 +86,7 @@ void main(){
  float dw=-cameraPosition.y/dir.y;
  if(dw>0. && dw<45.){
   vec2 at=cameraPosition.xz+dw*dir.xz;
-  float wave=(.045*sin(dot(at,vec2(1.4,.79))+clockT*1.3)+.05*sin(dot(at,vec2(-.691,1.045))-clockT*1.35))*min(wind,1.3);
+  float wave=(.021*sin(dot(at,vec2(1.4,.79))+clockT*1.3)+.023*sin(dot(at,vec2(-.691,1.045))-clockT*1.35))*min(wind,1.3);
   dw+=wave/dir.y*(1.-smoothstep(14.,45.,dw));
  }
  bool below=cameraPosition.y<0.;

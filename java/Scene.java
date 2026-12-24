@@ -171,7 +171,6 @@ final class Scene implements GLSurfaceView.Renderer {
   }
   g.rocks=new float[b.getInt()*3];b.asFloatBuffer().get(g.rocks);
   for(int i=0;i+2<g.rocks.length;i+=3)if(Game.clear(g.rocks[i],g.rocks[i+1])>.12f)g.rocks[i+2]=-100;
-  float[] r=Arrays.copyOf(g.rocks,g.rocks.length+15);float[] dock={21,-14,2,21,-7,2,21,0,2,21,7,2,21,15,2};System.arraycopy(dock,0,r,g.rocks.length,15);g.rocks=r;
   buildBoat();
   b=read("flight.bin");
   for(String name:new String[]{"Jet","Gull","Wing"}){
@@ -196,7 +195,7 @@ final class Scene implements GLSurfaceView.Renderer {
    boatParts.put("GLASS"+k,partItem(BoatMesh.buildGlass(tw),glass));
   }
   boatParts.put("WHEEL",partItem(BoatMesh.buildWheel(),hull));
-  boatParts.put("LEVER",partItem(BoatMesh.lever(),hull));boatParts.put("PORT",partItem(BoatMesh.port(),hull));
+  boatParts.put("LEVER",partItem(BoatMesh.lever(),hull));
   boatParts.put("OUTBOARD",partItem(BoatMesh.outboard(),hull));
   boatParts.put("PROP",partItem(BoatMesh.propeller(),hull));
   // percikan: quad billboard + buffer instance dinamis
@@ -252,8 +251,8 @@ final class Scene implements GLSurfaceView.Renderer {
    }
    v.flip();idx.flip();m.count=6144;m.vbo=upload(GL_ARRAY_BUFFER,v,v.capacity());m.ibo=upload(GL_ELEMENT_ARRAY_BUFFER,idx,idx.capacity());
    ground=make(m,"GROUND",maps.get("earth"),0,null,programs.get("GROUND"));
-   Random r=new Random(i*31337+j*17539);ByteBuffer data=direct(76*105);int n=0;
-   for(int k=0;k<270&&n<105;k++){
+   Random r=new Random(i*31337+j*17539);ByteBuffer data=direct(76*180);int n=0;
+   for(int k=0;k<480&&n<180;k++){
     float x=i*64+r.nextFloat()*48-24,z=j*64+r.nextFloat()*48-24,y=island(x,z);
     if(y<.41f)continue;
     float w=2+r.nextFloat()*9;
@@ -393,7 +392,6 @@ final class Scene implements GLSurfaceView.Renderer {
  }
  float flyX,flyZ;int route=-1;
  void actors(){
-  Matrix.setIdentityM(pose,0);hull.use();boatPart("PORT",pose);
   boat(g.x,g.bob,g.z,g.angle,g.pitch,g.roll,g.twin,g.rpm[0],g.rpm[1],g.prop[0],g.prop[1],g.engineYaw,g.wheel,true);
   for(Lan.Peer peer:app.net.people.values())if(peer.dist<340){
    float spin=g.time*(6+40*peer.power);

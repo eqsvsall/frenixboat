@@ -539,22 +539,6 @@ final class BoatMesh {
  }
  static Part buildDriver(boolean twin){B b=new B();driver(b,twin);return b.part();}
  static Part lever(){B b=new B();b.style(STEEL,1,.2f);b.cyl(.014f,.014f,.22f,8,true);b.style(0xd40f1e,0,.3f);b.sphere(0,.23f,0,.04f,.04f,.04f,12);return b.part();}
- /** pelabuhan: dermaga dan rumah panggung */
- static Part port(){B b=new B();
-  b.style(0x8a6a48,0,.8f);b.box(20,.35f,-2,3,.14f,30);
-  for(int z=-16;z<=12;z+=4)for(int x=19;x<=21;x+=2){b.style(0x4a3626,0,.9f);b.box(x,-.5f,z,.25f,2,.25f);}
-  int[] wall={0xe8d9b5,0x7fb0a8,0xd98c6a,0xf1efe6};
-  for(int i=0;i<4;i++){float z=-14+8*i;
-   b.style(0x4a3626,0,.9f);for(int u=-1;u<=1;u+=2)for(int v=-1;v<=1;v+=2)b.box(25+u*2,-.4f,z+v*2,.25f,2,.25f);
-   b.style(0x8a6a48,0,.8f);b.box(23.5f,.55f,z,6,.14f,5);
-   b.style(wall[i],0,.8f);b.box(25,1.75f,z,4,2.3f,4.4f);
-   b.style(0x1d2a33,.3f,.1f);for(int v=-1;v<=1;v+=2)b.box(22.98f,1.9f,z+v*1.3f,.06f,.8f,.8f);
-   b.style(0x5a3a24,0,.6f);b.box(22.98f,1.4f,z,.06f,1.5f,.8f);
-   b.style(i%2==0?0x9c3b2c:0x5d6a72,0,.6f);
-   for(int u=-1;u<=1;u+=2){b.push();b.tr(25+u*1.15f,3.5f,z);b.rot(-u*32,0,0,1);b.box(0,0,0,2.75f,.12f,4.9f);b.pop();}
-  }
-  b.style(WHITE,0,.4f);b.box(21,2.5f,16,1.4f,6,1.4f);b.style(0xd40f1e,0,.4f);b.box(21,5.9f,16,1.8f,.8f,1.8f);
-  return b.part();}
  static Part buildWheel(){B b=new B();wheelPart(b);return b.part();}
  static Part buildGlass(boolean twin){return glass(twin);}
 }

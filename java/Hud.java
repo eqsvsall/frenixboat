@@ -37,32 +37,25 @@ final class Hud extends View {
   canvas.drawRoundRect(rect,r,r,p);p.setShader(null);
  }
  void card(float x,float y,float wd,float ht,int col,float r){pill(x,y,wd,ht,col,r);rim(x,y,wd,ht,r);}
- Bitmap logo;
- void button(float x,float y,float wd,float ht,int col,String t,String sub){
-  card(x,y,wd,ht,col,14);text(t,x,y-(sub==null?0:8),15,0xffffffff,true);if(sub!=null)text(sub,x,y+12,10,0xffd1d1d6,true);
- }
+ final String[] menu={"Nama","Dua mesin","Sesi Wi-Fi","Gabung teman","Pengaturan"};
  void lobbyScreen(float mid){
-  Career c=app.career;
-  button(110,38,190,52,0xc0101a2e,g.name,"Level "+c.level()+"  |  ketuk ganti nama");
-  button(w-90,32,150,36,0xc0101a2e,c.coins+" koin",null);
-  button(90,120,150,58,0xd0b3261e,"Event harian",c.claimed==c.today()?"Sudah diambil":"Ambil hadiah");
-  button(90,188,150,58,0xc0101a2e,"Peralatan","Pancing "+c.rod+"  |  mesin "+c.engine);
-  for(int i=0;i<3;i++)button(w-110,100+62*i,190,52,c.mission==i?0xe00a84ff:0xc0101a2e,Career.NAMES[i],i==0?"Bebas keliling":i==1?"+100 koin":"Dapat ikan");
-  button(75,h-40,120,46,0xc0101a2e,"Pengaturan",null);
-  button(205,h-40,120,46,0xc0101a2e,app.net.socket==null?"Buat sesi":"Keluar sesi",null);
-  button(335,h-40,120,46,0xc0101a2e,"Gabung",null);
-  button(w-120,h-52,210,72,0xf0d99a1c,"MULAI",Career.NAMES[c.mission]);
+  canvas.drawColor(0x55000000);float top=h*.5f-140;
+  text("Frenix Boat",mid,top,30,0xffffffff,true);
+  card(mid,top+170,370,240,0xd91c1c1e,22);
+  String[] v={g.name,"",app.net.socket==null?"Buat":"Keluar","Masukkan IP",""};
+  for(int i=0;i<5;i++){float y=top+74+48*i;if(i>0)line(mid-167,y-24,mid+185,y-24,0xff48484a,.6f);
+   text(menu[i],mid-167,y,14,0xffffffff,false);
+   if(i==1)toggle(mid+146,y,g.twin);else text(v[i].length()>0?v[i]:"\u203a",mid+125,y,13,0xff98989f,true);}
+  card(mid,top+322,370,42,0xff0a84ff,21);text("Mulai berlayar",mid,top+322,15,0xffffffff,true);
+  text(app.net.socket==null?"Main sendiri, atau buat sesi dulu":app.net.status+"  \u00b7  "+app.net.people.size()+" teman",mid,top+358,11,0xffd1d1d6,true);
  }
- boolean hit(float x,float y,float cx,float cy,float wd,float ht){return abs(x-cx)<wd*.5f&&abs(y-cy)<ht*.5f;}
  void lobbyTap(float x,float y){
-  Career c=app.career;
-  if(hit(x,y,110,38,190,52))app.edit(false);
-  if(hit(x,y,90,120,150,58))c.daily();
-  for(int i=0;i<3;i++)if(hit(x,y,w-110,100+62*i,190,52)){c.mission=i;c.loaded=false;}
-  if(hit(x,y,75,h-40,120,46))tab=0;
-  if(hit(x,y,205,h-40,120,46)){if(app.net.socket!=null)app.net.stop();else app.net.open("");}
-  if(hit(x,y,335,h-40,120,46))app.edit(true);
-  if(hit(x,y,w-120,h-52,210,72)){lobby=false;g.camera(0);}
+  float u=x-w*.5f,top=h*.5f-140;if(abs(u)>185)return;
+  if(abs(y-top-322)<24){lobby=false;g.camera(0);return;}
+  int i=round((y-top-74)/48);if(i<0||i>4||abs(y-top-74-48*i)>24)return;
+  if(i==0)app.edit(false);else if(i==1){g.twin=!g.twin;app.save();}
+  else if(i==2){if(app.net.socket!=null)app.net.stop();else app.net.open("");}
+  else if(i==3)app.edit(true);else tab=0;
  }
  void leverDraw(){
   float x=w-54,y=h-92;card(x,y,58,150,0xb01c1c1e,29);
@@ -71,6 +64,7 @@ final class Hud extends View {
   text("Maju",x-52,y-52,10,WHITE,true);text("Mundur",x-52,y+52,10,WHITE,true);
  }
  void pull(float y){lever=limit((h-92-y)/52,-1,1);if(abs(lever)<.14f)lever=0;g.thrust=lever;g.tour=false;}
+ Bitmap logo;
  void icon(float x,float y,int which){
   disk(x,y,18,DARK);ring(x,y,18,0x40ffffff,.7f);
   if(which==0){
@@ -137,7 +131,7 @@ final class Hud extends View {
   p.setShader(new LinearGradient(0,h,0,h-116,0x89021019,0,Shader.TileMode.CLAMP));c.drawRect(0,h-116,w,h,p);
   float mid=w*.5f;
   if(tab>=0){panel(mid,h*.5f);c.restore();return;}
-  if(lobby){lobbyScreen(mid);if(System.currentTimeMillis()<g.until)text(g.message,mid,30,13,WHITE,true);c.restore();return;}
+  if(lobby){lobbyScreen(mid);c.restore();return;}
   line(25,37,35,24,WHITE,1.9f);line(35,24,49,37,WHITE,1.9f);line(27,38,47,38,WHITE,1.5f);line(30,34,40,34,WHITE,1);disk(45,24,3,GOLD);
   text("F R E N I X   B O A T",59,31,13,WHITE,false);
   int bearing=(round(g.angle*57.29578f)%360+360)%360;
@@ -160,7 +154,6 @@ final class Hud extends View {
     text(other.name+"  #"+other.id+"   "+round(other.dist)+" m",xx,yy,11,WHITE,true);
    }
   }
-  String goal=app.career.tick();if(goal!=null){card(mid,66,300,26,DARK,13);text(goal,mid,66,11,GOLD,true);}
   gauge(71,h-67);
   int mode=g.controls;
   if(mode==0){key(149,h-54,"Kiri",1);key(218,h-54,"Kanan",2);}
