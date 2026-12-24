@@ -39,7 +39,7 @@ class Game {
  // ------------------------------------------------------------------ danau diperluas
  /** daerah tengah danau yang dikosongkan dari pulau bawaan: x -92..94, z -205..70 */
  static float clear(float x,float z){
-  float dx=max(0,max(-92-x,x-94)),dz=max(0,max(-205-z,z-70));
+  float dx=max(0,max(-132-x,x-134)),dz=max(0,max(-216-z,z-86));
   return 1-smooth(0,26,(float)sqrt(dx*dx+dz*dz));
  }
  /** turunkan medan di daerah kosong ke dasar danau. a = array vertex (stride 11) */
@@ -55,7 +55,7 @@ class Game {
  static float island(float x,float z){
   int i=tile(x),j=tile(z);
   // pulau liar dibuat jarang supaya perairan terbuka luas
-  if(rand(i,j,9)<.42f)return -6+.2f*s(x*.3f)*c(z*.2f);
+  if(rand(i,j,9)<.6f)return -6+.2f*s(x*.3f)*c(z*.2f);
   float u=x-64*i-(rand(i,j,3)-.5f)*9,v=z-64*j-(rand(i,j,4)-.5f)*9;
   float a=u/(8+rand(i,j,1)*11),b=v/(8+rand(i,j,2)*11);
   return limit((1-a*a-b*b-.14f*s(u*.45f)*c(v*.23f))*(3.2f+6*rand(i,j,6))+.22f*s(u+v*1.4f)+.07f*c(v*3),-6,11);

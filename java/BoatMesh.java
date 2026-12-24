@@ -248,7 +248,7 @@ final class BoatMesh {
   return out;
  }
  static void hull(B b,boolean twin){
-  float L=length(twin),B2=beam(twin);int NS=56;
+  float L=length(twin),B2=beam(twin);int NS=88;
   float[][][] P=null;
   for(int k=0;k<NS;k++){
    float t=(float)k/(NS-1);t=(float)pow(t,1.0);float z=-L*.5f+t*L;
@@ -266,6 +266,11 @@ final class BoatMesh {
    sc[s]=hc[sIdx];ro[s]=hr[sIdx];me[s]=0;
   }
   b.grid(P,false,sc,me,ro);
+  for(int k=0;k<NS-1;k++){float[][] p=P[k],q=P[k+1];for(int side=0;side<2;side++){
+   int top=side==0?0:J-1,chine=side==0?h-1-2:h-1+2;float o=side==0?-1:1;
+   b.style(DARK,0,.55f);b.rod(p[top][0]+o*.015f,p[top][1],p[top][2],q[top][0]+o*.015f,q[top][1],q[top][2],.035f,8);
+   b.style(STEEL,1,.15f);b.rod(p[chine][0]+o*.01f,p[chine][1],p[chine][2],q[chine][0]+o*.01f,q[chine][1],q[chine][2],.022f,6);
+  }}
   // transom: pita horizontal antara titik kiri dan kanan yang setinggi
   float z=L*.5f;float[][] sec=P[NS-1];
   int half=sec.length/2,last=sec.length-1;
@@ -363,14 +368,9 @@ final class BoatMesh {
   b.style(STEEL,1,.25f);b.box(hx+.52f,.58f,z0+.80f,.16f,.05f,.30f);
   b.push();b.tr(hx+.52f,.60f,z0+.86f);b.rot(-35,1,0,0);b.style(0x15191d,0,.4f);b.cyl(.012f,.012f,.20f,8,true);
   b.tr(0,.20f,0);b.style(ORANGE,0,.4f);b.sphere(0,0,0,.032f,.032f,.032f,10);b.pop();
-  // atap kabin (T-top) dan tiangnya
-  b.style(STEEL,1,.2f);
-  for(int sg=-1;sg<=1;sg+=2){float px=sg*(wS-.08f);b.rod(px,floorY(),z0+.55f,px,2.02f,z0+.75f,.026f,10);b.rod(px,floorY(),z0+1.85f,px,2.02f,z0+1.65f,.026f,10);}
-  b.style(WHITE,0,.2f);b.box(0,2.05f,z0+1.2f,wS*2f,.06f,1.5f);
-  b.style(NAVY,0,.3f);b.box(0,2.09f,z0+1.2f,wS*1.7f,.03f,1.2f);
   // lampu navigasi: merah kiri, hijau kanan
-  b.style(0xff2a2a,0,.1f);b.sphere(-wS,2.09f,z0+.55f,.04f,.04f,.04f,10);
-  b.style(0x22ff66,0,.1f);b.sphere(wS,2.09f,z0+.55f,.04f,.04f,.04f,10);
+  b.style(0xff2a2a,0,.1f);b.sphere(-wS+.05f,.92f,z0+.2f,.04f,.04f,.04f,10);
+  b.style(0x22ff66,0,.1f);b.sphere(wS-.05f,.92f,z0+.2f,.04f,.04f,.04f,10);
   // kompas kubah dan dasbor anti-silau
   b.style(0x15191d,0,.7f);b.box(0,.884f,z0+.22f,wS*1.8f,.012f,.2f);
   b.style(0x0a0d10,.4f,.08f);b.sphere(hx,.91f,z0+.24f,.06f,.045f,.06f,14);

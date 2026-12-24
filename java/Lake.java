@@ -14,7 +14,7 @@ public final class Lake extends Activity {
  final Game g=new Game();
  volatile boolean ready;
  UpdateChecker update;
- Lan net;GLSurfaceView surface;Hud hud;SharedPreferences pref;
+ Lan net;GLSurfaceView surface;Hud hud;EngineSound engine;SharedPreferences pref;
  String version(){
   try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "1.0";}
  }
@@ -39,10 +39,10 @@ public final class Lake extends Activity {
  }
  void save(){pref.edit().putInt("mode",g.controls).putBoolean("small",g.lite).putInt("rain",g.rain).putInt("day",g.day).putString("user",g.name).putBoolean("twin",g.twin).apply();}
  @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)full();}
- @Override protected void onPause(){hud.clear();save();surface.onPause();super.onPause();}
- @Override protected void onResume(){super.onResume();surface.onResume();full();}
+ @Override protected void onPause(){hud.clear();save();surface.onPause();if(engine!=null){engine.run=false;engine=null;}super.onPause();}
+ @Override protected void onResume(){super.onResume();surface.onResume();engine=new EngineSound(g);engine.start();full();}
  @Override protected void onDestroy(){net.stop();super.onDestroy();}
- @Override public void onBackPressed(){if(hud.tab>=0)hud.tab=-1;else if(hud.hidden)hud.hidden=false;else super.onBackPressed();}
+ @Override public void onBackPressed(){if(hud.tab>=0)hud.tab=-1;else if(hud.hidden)hud.hidden=false;else if(!hud.lobby){hud.clear();hud.lobby=true;}else super.onBackPressed();}
  void music(boolean pick){LakeMusic.command(this,pick);}
  void edit(boolean ip){
   EditText field=new EditText(this);

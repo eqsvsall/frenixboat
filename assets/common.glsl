@@ -14,14 +14,16 @@ vec3 haze(vec3 v) {
 vec3 air(vec3 c,vec3 p){
  float d=distance(p,cameraPosition);
  vec3 v=normalize(p-cameraPosition);
- float fog=max(d-7.,0.)*(.0038+.005*exp(-abs(p.y)*.094));
+ float fog=max(d-7.,0.)*(.0024+.0034*exp(-abs(p.y)*.094));
  return mix(c,haze(v),1.-exp(-fog*.84)) + vec3(.072,.054,.042)*pow(max(dot(sun,v),0.),24.)*smoothstep(0.,50.,d);
 }
 float shade(vec3 p){
  vec4 v=shadowVP*vec4(p,1.);
  vec3 q=v.xyz*.5+.5;
  if(any(greaterThan(abs(q.xy-.5),vec2(.496))))return 1.;
- return smoothstep(-.00051,.00054,texture(shadows,q.xy).r-q.z+.00033);
+ float sum=0.;
+ for(int i=0;i<4;i++){vec2 o=(vec2(i%2,i/2)-.5)/1024.;sum+=smoothstep(-.00051,.00054,texture(shadows,q.xy+o).r-q.z+.00033);}
+ return sum*.25;
 }
 float hullShade(vec3 p){
  vec2 d=p.xz-craft.xz-sun.xz*(p.y-0.58)*1.55;

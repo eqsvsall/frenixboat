@@ -17,7 +17,7 @@ final class Hud extends View {
  final String[] compass={"U","TL","T","TG","S","BD","B","BL"},tabs={"Danau","Perahu","Kontrol","Teman","Tentang"};
  final String[] days={"Siang","Sore","Malam"},rains={"Cerah","Hujan","Hujan + petir"},modes={"Tombol","Joystick","Setir"};
  int tab=-1,camId=-1,padId=-1;boolean hidden=false;
- float w,h,k,fx,fy,px,py,lastAng,splashFade=1;Canvas canvas;
+ float lever;boolean lobby=true;int leverId=-1;float w,h,k,fx,fy,px,py,lastAng,splashFade=1;Canvas canvas;
  final long born=SystemClock.uptimeMillis();
  final int[] button=new int[32];
  Hud(Lake a){super(a);app=a;g=a.g;setFocusable(true);setWillNotDraw(false);}
@@ -31,6 +31,39 @@ final class Hud extends View {
  void pill(float x,float y,float width,float height,int col,float r){
   rect.set(x-width*.5f,y-height*.5f,x+width*.5f,y+height*.5f);style(col,0);canvas.drawRoundRect(rect,r,r,p);
  }
+ void rim(float x,float y,float wd,float ht,float r){
+  rect.set(x-wd*.5f,y-ht*.5f,x+wd*.5f,y+ht*.5f);style(0xffffffff,.8f);
+  p.setShader(new LinearGradient(rect.left,rect.top,rect.right,rect.bottom,new int[]{0x90ffffff,0x14ffffff,0x14ffffff,0x60ffffff},new float[]{0,.3f,.7f,1},Shader.TileMode.CLAMP));
+  canvas.drawRoundRect(rect,r,r,p);p.setShader(null);
+ }
+ void card(float x,float y,float wd,float ht,int col,float r){pill(x,y,wd,ht,col,r);rim(x,y,wd,ht,r);}
+ final String[] menu={"Nama","Dua mesin","Sesi Wi-Fi","Gabung teman","Pengaturan"};
+ void lobbyScreen(float mid){
+  canvas.drawColor(0x55000000);float top=h*.5f-140;
+  text("Frenix Boat",mid,top,30,0xffffffff,true);
+  card(mid,top+170,370,240,0xd91c1c1e,22);
+  String[] v={g.name,"",app.net.socket==null?"Buat":"Keluar","Masukkan IP",""};
+  for(int i=0;i<5;i++){float y=top+74+48*i;if(i>0)line(mid-167,y-24,mid+185,y-24,0xff48484a,.6f);
+   text(menu[i],mid-167,y,14,0xffffffff,false);
+   if(i==1)toggle(mid+146,y,g.twin);else text(v[i].length()>0?v[i]:"\u203a",mid+125,y,13,0xff98989f,true);}
+  card(mid,top+322,370,42,0xff0a84ff,21);text("Mulai berlayar",mid,top+322,15,0xffffffff,true);
+  text(app.net.socket==null?"Main sendiri, atau buat sesi dulu":app.net.status+"  \u00b7  "+app.net.people.size()+" teman",mid,top+358,11,0xffd1d1d6,true);
+ }
+ void lobbyTap(float x,float y){
+  float u=x-w*.5f,top=h*.5f-140;if(abs(u)>185)return;
+  if(abs(y-top-322)<24){lobby=false;g.camera(0);return;}
+  int i=round((y-top-74)/48);if(i<0||i>4||abs(y-top-74-48*i)>24)return;
+  if(i==0)app.edit(false);else if(i==1){g.twin=!g.twin;app.save();}
+  else if(i==2){if(app.net.socket!=null)app.net.stop();else app.net.open("");}
+  else if(i==3)app.edit(true);else tab=0;
+ }
+ void leverDraw(){
+  float x=w-54,y=h-92;card(x,y,58,150,0xb01c1c1e,29);
+  line(x,y-52,x,y+52,0xff636366,4);line(x-12,y,x+12,y,0xff98989f,1);
+  card(x,y-lever*52,44,26,lever==0?0xffd1d1d6:0xff0a84ff,13);
+  text("Maju",x-52,y-52,10,WHITE,true);text("Mundur",x-52,y+52,10,WHITE,true);
+ }
+ void pull(float y){lever=limit((h-92-y)/52,-1,1);if(abs(lever)<.14f)lever=0;g.thrust=lever;g.tour=false;}
  void icon(float x,float y,int which){
   disk(x,y,18,DARK);ring(x,y,18,0x40ffffff,.7f);
   if(which==0){
@@ -101,6 +134,7 @@ final class Hud extends View {
   p.setShader(new LinearGradient(0,h,0,h-116,0x89021019,0,Shader.TileMode.CLAMP));c.drawRect(0,h-116,w,h,p);
   float mid=w*.5f;
   if(tab>=0){panel(mid,h*.5f);c.restore();return;}
+  if(lobby){lobbyScreen(mid);c.restore();return;}
   line(25,37,35,24,WHITE,1.9f);line(35,24,49,37,WHITE,1.9f);line(27,38,47,38,WHITE,1.5f);line(30,34,40,34,WHITE,1);disk(45,24,3,GOLD);
   text("F R E N I X   B O A T",59,31,13,WHITE,false);
   int bearing=(round(g.angle*57.29578f)%360+360)%360;
@@ -137,11 +171,11 @@ final class Hud extends View {
     text(round(toDegrees(g.wheel))+"°",x,y,8,WHITE,true);
    }
   }
-  if(mode!=1){key(w-54,h-99,"Maju",3);key(w-54,h-48,"Mundur",4);}
+  if(mode!=1)leverDraw();
   float base=w-(mode==1?21:97);
-  icon(base-158,h-45,3);pill(base-65,h-45,126,39,WHITE,21);
+  icon(base-158,h-45,3);card(base-65,h-45,126,39,WHITE,21);
   text(g.tour?"Akhiri tur":"Tur sinematik",base-65,h-45,12,INK,true);
-  pill(base-65,h-96,126,39,g.twin?MINT:DARK,21);
+  card(base-65,h-96,126,39,g.twin?MINT:DARK,21);
   text(g.twin?"Dua mesin":"Satu mesin",base-65,h-96,12,g.twin?INK:WHITE,true);
   engineBars(71,h-142);
   if(System.currentTimeMillis()<g.until){
@@ -162,12 +196,12 @@ final class Hud extends View {
  }
  final String[][] labels={{"Waktu","Cuaca","Grafis penuh"},{"Dua mesin","Musik lokal","Pemutar"},{"Jenis kontrol","Sudut pandang","Lokasi"},{"Nama","Wi-Fi / hotspot","Gabung sesi"},{"Versi","Developed by","Pembaruan"}};
  void panel(float x,float y){
-  canvas.drawColor(0x99000000);pill(x,y,574,334,0xf51c1c1e,28);
+  canvas.drawColor(0x99000000);card(x,y,574,334,0xf51c1c1e,28);
   text("Pengaturan",x-260,y-134,21,0xffffffff,false);
   pill(x+237,y-134,62,28,0xff3a3a3c,14);text("Selesai",x+237,y-134,12,0xff0a84ff,true);
   pill(x,y-83,540,36,0xff2c2c2e,11);
   for(int i=0;i<5;i++){float tx=x+(i-2)*108;if(i==tab)pill(tx,y-83,104,30,0xff636366,9);text(tabs[i],tx,y-83,12.5f,0xffffffff,true);}
-  pill(x,y+27,540,162,0xff2c2c2e,16);
+  card(x,y+27,540,162,0xff2c2c2e,16);
   for(int i=0;i<3;i++){
    float ty=y-27+54*i;if(i>0)line(x-250,ty-27,x+270,ty-27,0xff48484a,.6f);
    text(labels[tab][i],x-250,ty,14,0xffffffff,false);
@@ -194,7 +228,7 @@ final class Hud extends View {
   }else if(row==2)app.update.tap(app);
   app.save();
  }
- void clear(){Arrays.fill(button,0);camId=padId=-1;g.thrust=g.steer=px=py=0;g.wheel=0;}
+ void clear(){Arrays.fill(button,0);camId=padId=leverId=-1;lever=0;g.thrust=g.steer=px=py=0;g.wheel=0;}
  void down(int id,float x,float y){
   if(splashFade>0)return;
   if(hidden){hidden=false;return;}
@@ -204,13 +238,14 @@ final class Hud extends View {
    if(abs(v+83)<23&&abs(u)<270){tab=(int)((u+270)/108);return;}
    int r=round((v+27)/54);if(abs(u)<270&&r>=0&&r<=2&&abs(v+27-54*r)<27)action(r);return;
   }
+  if(lobby){lobbyTap(x,y);return;}
   if(y<59&&x>w-150){
    clear();if(x>w-57)hidden=true;else if(x>w-103)tab=0;else app.music(false);return;
   }
   int mode=g.controls;
   if(mode>0&&hypot(x-198,y-h+76)<69){padId=id;g.tour=false;lastAng=(float)atan2(y-h+76,x-198);pad(x,y);return;}
   if(mode==0&&y>h-83&&x>115&&x<252){button[id]=x<184?1:2;g.tour=false;return;}
-  if(mode!=1&&x>w-90&&y>h-124){button[id]=y>h-73?4:3;g.tour=false;return;}
+  if(mode!=1&&x>w-90&&y>h-170){leverId=id;pull(y);return;}
   float base=w-(mode==1?21:97);
   if(x>base-132&&x<base&&y>h-118&&y<h-21){
    if(y<h-71){g.tour=false;g.twin=!g.twin;g.say(g.twin?"Perahu dua mesin":"Perahu satu mesin");app.save();}
@@ -232,13 +267,14 @@ final class Hud extends View {
   int action=e.getActionMasked(),i=e.getActionIndex(),id=e.getPointerId(i);
   if(action==MotionEvent.ACTION_CANCEL){clear();return true;}
   if(action==0||action==5)down(id,e.getX(i)/k,e.getY(i)/k);
-  if(action==1||action==6){button[id]=0;if(id==camId)camId=-1;if(id==padId){padId=-1;if(g.controls!=2)px=py=0;}}
+  if(action==1||action==6){button[id]=0;if(id==camId)camId=-1;if(id==leverId)leverId=-1;if(id==padId){padId=-1;if(g.controls!=2)px=py=0;}}
   if(action==2)for(int j=0;j<e.getPointerCount();j++){
    int pointer=e.getPointerId(j);float x=e.getX(j)/k,y=e.getY(j)/k;
    if(pointer==padId)pad(x,y);
+   if(pointer==leverId)pull(y);
    if(pointer==camId){g.orbit-=(x-fx)*.006f;g.tilt=limit(g.tilt-(y-fy)*.005f,-.31f,1.4f);fx=x;fy=y;}
   }
-  float gas=-py,turn=px;for(int n:button){if(n==1)turn--;if(n==2)turn++;if(n==3)gas++;if(n==4)gas--;}
+  float gas=g.controls==1?-py:lever,turn=px;for(int n:button){if(n==1)turn--;if(n==2)turn++;if(n==3)gas++;if(n==4)gas--;}
   g.thrust=limit(gas,-1,1);g.steer=limit(turn,-1,1);invalidate();return true;
  }
 }
