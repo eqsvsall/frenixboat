@@ -14,7 +14,7 @@ public final class Lake extends Activity {
  final Game g=new Game();
  volatile boolean ready;
  UpdateChecker update;
- Lan net;GLSurfaceView surface;Hud hud;EngineSound engine;SharedPreferences pref;
+ Lan net;GLSurfaceView surface;Hud hud;Career career;EngineSound engine;SharedPreferences pref;
  String version(){
   try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "1.0";}
  }
@@ -29,7 +29,7 @@ public final class Lake extends Activity {
   g.name=pref.getString("user","Pelaut");g.twin=pref.getBoolean("twin",false);
   net=new Lan(g,id);surface=new GLSurfaceView(this);surface.setEGLContextClientVersion(3);
   surface.setEGLConfigChooser(8,8,8,8,16,0);surface.setPreserveEGLContextOnPause(true);
-  surface.setRenderer(new Scene(this,g));hud=new Hud(this);
+  surface.setRenderer(new Scene(this,g));career=new Career(this);hud=new Hud(this);
   setContentView(surface);addContentView(hud,new ViewGroup.LayoutParams(-1,-1));
   update=new UpdateChecker(version(),REPO);update.check();
   new Thread(()->{

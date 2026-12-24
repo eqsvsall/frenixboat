@@ -5,7 +5,7 @@ class Game {
  static float c(float a){return (float)cos(a);}
  static float limit(float v,float a,float b){return min(b,max(a,v));}
  static float smooth(float a,float b,float v){float t=limit((v-a)/(b-a),0,1);return t*t*(3-2*t);}
- static float wave(float x,float z,float t){return .021f*s(1.4f*x+.79f*z+t*1.3f)+.023f*s(-.691f*x+1.045f*z-t*1.35f);}
+ static float wave(float x,float z,float t){return .045f*s(1.4f*x+.79f*z+t*1.3f)+.05f*s(-.691f*x+1.045f*z-t*1.35f);}
 
  /** kecepatan maksimum (m/s): satu mesin 14 (50 km/j), dua mesin 25 (90 km/j) */
  static float top(boolean twin){return twin?25f:14f;}
@@ -29,7 +29,7 @@ class Game {
  static final float[] OUT_SINGLE={0,-3.1f,.62f,-2.3f,-.62f,-2.3f,.98f,-1.0f,-.98f,-1.0f,1.1f,.4f,-1.1f,.4f,1.08f,1.9f,-1.08f,1.9f,1.04f,3.15f,-1.04f,3.15f,0,3.7f};
  static final float[] OUT_TWIN={0,-3.7f,.72f,-2.8f,-.72f,-2.8f,1.12f,-1.3f,-1.12f,-1.3f,1.32f,.4f,-1.32f,.4f,1.3f,2.2f,-1.3f,2.2f,1.25f,3.7f,-1.25f,3.7f,.8f,4.3f,-.8f,4.3f};
  float[] outline(){return twin?OUT_TWIN:OUT_SINGLE;}
- float top(){return top(twin);}
+ float boost=1;float top(){return top(twin)*boost;}
  void say(String text){message=text;until=System.currentTimeMillis()+3100;}
  void camera(int n){cam=n%6;if(cam==5){orbit=tilt=0;tour=false;say("Kamera kemudi kabin: geser untuk menoleh");return;}orbit=new float[]{.22f,1.38f,.03f,.21f,2.25f}[cam];tilt=new float[]{.32f,.14f,1.19f,-.19f,.19f}[cam];zoom=new float[]{10.4f,8.4f,13,8.4f,5.8f}[cam];tour=false;}
  static float rand(int i,int j,int salt){int k=i*747796405^j*(int)2891336453L^salt;k=(k^(k>>>16))*0x7feb352d;k=(k^(k>>>15))*0x846ca68b;return ((k^(k>>>16))&0xffffffffL)/4294967296f;}

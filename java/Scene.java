@@ -171,6 +171,7 @@ final class Scene implements GLSurfaceView.Renderer {
   }
   g.rocks=new float[b.getInt()*3];b.asFloatBuffer().get(g.rocks);
   for(int i=0;i+2<g.rocks.length;i+=3)if(Game.clear(g.rocks[i],g.rocks[i+1])>.12f)g.rocks[i+2]=-100;
+  float[] r=Arrays.copyOf(g.rocks,g.rocks.length+15);float[] dock={21,-14,2,21,-7,2,21,0,2,21,7,2,21,15,2};System.arraycopy(dock,0,r,g.rocks.length,15);g.rocks=r;
   buildBoat();
   b=read("flight.bin");
   for(String name:new String[]{"Jet","Gull","Wing"}){
@@ -195,6 +196,7 @@ final class Scene implements GLSurfaceView.Renderer {
    boatParts.put("GLASS"+k,partItem(BoatMesh.buildGlass(tw),glass));
   }
   boatParts.put("WHEEL",partItem(BoatMesh.buildWheel(),hull));
+  boatParts.put("LEVER",partItem(BoatMesh.lever(),hull));boatParts.put("PORT",partItem(BoatMesh.port(),hull));
   boatParts.put("OUTBOARD",partItem(BoatMesh.outboard(),hull));
   boatParts.put("PROP",partItem(BoatMesh.propeller(),hull));
   // percikan: quad billboard + buffer instance dinamis
@@ -372,6 +374,9 @@ final class Scene implements GLSurfaceView.Renderer {
    local(BoatMesh.helmX(tw),BoatMesh.wheelY(),BoatMesh.wheelZ(tw));
    Matrix.rotateM(part,0,-35,1,0,0);Matrix.rotateM(part,0,-wheel*57.29578f,0,0,1);
    Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("WHEEL",world);
+   local(BoatMesh.helmX(tw)+.52f,.60f,BoatMesh.zCockpit1(tw)+.86f);
+   Matrix.rotateM(part,0,x==g.x&&z==g.z?-35*g.thrust:0,1,0,0);
+   Matrix.multiplyMM(world,0,pose,0,part,0);boatPart("LEVER",world);
   }
   for(int e=0;e<(tw?2:1);e++){
    local(BoatMesh.engineX(tw,e),BoatMesh.PIVOT_Y,BoatMesh.sternZ(tw)+BoatMesh.PIVOT_DZ);
@@ -388,6 +393,7 @@ final class Scene implements GLSurfaceView.Renderer {
  }
  float flyX,flyZ;int route=-1;
  void actors(){
+  Matrix.setIdentityM(pose,0);hull.use();boatPart("PORT",pose);
   boat(g.x,g.bob,g.z,g.angle,g.pitch,g.roll,g.twin,g.rpm[0],g.rpm[1],g.prop[0],g.prop[1],g.engineYaw,g.wheel,true);
   for(Lan.Peer peer:app.net.people.values())if(peer.dist<340){
    float spin=g.time*(6+40*peer.power);
