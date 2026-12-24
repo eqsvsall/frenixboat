@@ -147,7 +147,7 @@ final class BoatMesh {
   }
   /** batang dari titik a ke b */
   void rod(float ax,float ay,float az,float bx,float by,float bz,float r,int seg){
-   seg=Math.max(seg,8);
+   seg=Math.max(seg,12);
    float dx=bx-ax,dy=by-ay,dz=bz-az,len=(float)sqrt(dx*dx+dy*dy+dz*dz);
    if(len<1e-5f)return;
    push();tr(ax,ay,az);
@@ -158,7 +158,7 @@ final class BoatMesh {
    cyl(r,r,len,seg,true);pop();
   }
   void sphere(float cx,float cy,float cz,float rx,float ry,float rz,int seg){
-   seg=Math.max(seg,18);int rings=seg/2;float[][][] P=new float[rings+1][seg+1][3];
+   seg=Math.max(seg,26);int rings=seg/2;float[][][] P=new float[rings+1][seg+1][3];
    push();tr(cx,cy,cz);sc(rx,ry,rz);
    int[] ids=new int[(rings+1)*(seg+1)];
    for(int i=0;i<=rings;i++)for(int j=0;j<=seg;j++){
@@ -250,7 +250,7 @@ final class BoatMesh {
   return out;
  }
  static void hull(B b,boolean twin){
-  float L=length(twin),B2=beam(twin);int NS=88;
+  float L=length(twin),B2=beam(twin);int NS=120;
   float[][][] P=null;
   for(int k=0;k<NS;k++){
    float t=(float)k/(NS-1);t=(float)pow(t,1.0);float z=-L*.5f+t*L;
@@ -382,6 +382,16 @@ final class BoatMesh {
   b.style(0x22ff66,0,.1f);b.sphere(wS-.05f,.92f,z0+.2f,.04f,.04f,.04f,10);
   b.style(0x15191d,0,.4f);b.box(hx+.29f,.76f,z0+.63f,.11f,.10f,.14f);
   b.style(STEEL,1,.15f);b.sphere(hx-.27f,.78f,z0+.59f,.035f,.035f,.02f,16);b.box(hx-.27f,.78f,z0+.625f,.012f,.045f,.05f);
+  // detail: tempat gelas, speaker, tambatan tali, antena, tangga buritan
+  for(int g=-1;g<=1;g+=2){
+   b.style(STEEL,1,.15f);b.push();b.tr(g*.16f,.90f,z0+.42f);b.torus(.042f,.008f,24,8);b.pop();
+   b.style(0x0d0f12,0,.4f);b.sphere(g*wS*.82f,.66f,z0+.9f,.025f,.085f,.085f,20);
+   float L=length(twin),B2=beam(twin);for(float z:new float[]{-L*.36f,L*.42f}){float t=tOf(z,twin),x=g*halfSheer(t,B2)*.9f,y=sheerY(t)+.1f;
+    b.style(STEEL,1,.12f);b.rod(x,y,z-.09f,x,y,z+.09f,.016f,10);b.rod(x,y-.06f,z-.035f,x,y,z-.035f,.012f,8);b.rod(x,y-.06f,z+.035f,x,y,z+.035f,.012f,8);}
+   b.style(STEEL,1,.18f);b.rod(g*.14f,.55f,L*.5f+.07f,g*.14f,-.12f,L*.5f+.12f,.018f,10);
+  }
+  for(int k=0;k<3;k++)b.rod(-.14f,.04f+k*.17f,length(twin)*.5f+.1f,.14f,.04f+k*.17f,length(twin)*.5f+.1f,.015f,8);
+  b.rod(-wS*.8f,.9f,z0+.5f,-wS*.86f,2.0f,z0+.8f,.007f,8);
   // kompas kubah dan dasbor anti-silau
   b.style(0x15191d,0,.7f);b.box(0,.884f,z0+.22f,wS*1.8f,.012f,.2f);
   b.style(0x0a0d10,.4f,.08f);b.sphere(hx,.91f,z0+.24f,.06f,.045f,.06f,14);

@@ -20,7 +20,8 @@ vec3 waterNormal(vec2 p,float d){
  s+=texture(normalMap,u*.138-vec2(.031,.019)*t).rg*.32;
  s+=texture(normalMap,u*.281+vec2(.016,-.035)*t).gr*.179;
  s+=texture(normalMap,u*.57+vec2(-.041,.027)*t).rg*.09*(1.-smoothstep(8.,40.,d));
- s=(s-1.0743)*(.406+wind*.37);
+ s+=texture(normalMap,u*1.37+vec2(.053,.061)*t).rg*.05*(1.-smoothstep(4.,20.,d));
+ s=(s-1.1001)*(.406+wind*.37);
  s.x+=.031*sin(dot(p,vec2(1.4,.79))+t*1.3);
  s.y+=.027*cos(dot(p,vec2(-.691,1.045))-t*1.35);
  return normalize(vec3(s.x,1.,s.y));
@@ -77,6 +78,7 @@ vec3 lake(vec3 dir,float df,vec3 base,bool below){
  vec2 local=p.xz-craft.xz;
  float contact=length(vec2(dot(local,heading.zx*vec2(-1.,1.)),dot(local,heading.xz)*.367));
  c*=mix(.59,1.,smoothstep(.77,1.31,contact/(hull.x/1.1)));
+ c+=vec3(1.,.9,.72)*pow(max(dot(reflect(dir,n),normalize(sun)),0.),420.)*2.4*shadow*(1.-step(1.5,day));
  c=mix(c,vec3(.82,.88,.87)*(.6+.4*shadow),(1.-smoothstep(0.,.6,deep))*smoothstep(.45,.75,noise2(p.xz*2.5+clockT*.3))*.55);
  return mix(c,haze(dir),smoothstep(61.,230.,dist)*.78);
 }

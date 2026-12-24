@@ -232,9 +232,9 @@ final class Scene implements GLSurfaceView.Renderer {
  void fail(Exception e){broken=true;android.util.Log.e("FrenixBoat","OpenGL",e);g.say("Grafis gagal: "+e.getMessage());g.until=Long.MAX_VALUE;}
  void resize(){
   if(main!=null){main.free();mirror.free();shadow.free();}
-  small=g.lite;float scale=min(1f,(small?960f:1920f)/max(width,height));
+  small=g.lite;float scale=min(1f,(small?960f:2560f)/max(width,height));
   int w=max(1,(int)(width*scale)),h=max(1,(int)(height*scale));
-  main=new Target(w,h);mirror=new Target(max(1,w*2/5),max(1,h*2/5));shadow=new Target(small?1024:2048,small?1024:2048);shadowX=99999;
+  main=new Target(w,h);mirror=new Target(max(1,w*(small?2:3)/5),max(1,h*(small?2:3)/5));shadow=new Target(small?1024:3072,small?1024:3072);shadowX=99999;
  }
  @Override public void onSurfaceChanged(GL10 unused,int w,int h){width=w;height=h;if(!broken)try{resize();}catch(Exception e){fail(e);}}
  class Chunk{

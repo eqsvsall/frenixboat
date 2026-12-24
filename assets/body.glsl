@@ -30,6 +30,7 @@ void main(){
  c=diff+spec+env*fe*(1.-.5*rough)*(.5+.5*key);
  c+=vec3(.25,.3,.34)*pow(1.-nv,3.)*(.4+.6*n.y)*(1.-metal)*.35;
  c+=env*(.04+.5*pow(1.-nv,5.))*(1.-metal)*(1.-smoothstep(.15,.45,rough));
+ c+=vec3(1.,.93,.8)*pow(max(dot(reflect(-v,n),normalize(sun)),0.),160.)*(1.-smoothstep(.15,.45,rough))*(1.-step(1.5,day));
  #ifdef GLASS
  frag=vec4(c,clamp(.2+.55*pow(1.-nv,3.),0.,.8));
  return;

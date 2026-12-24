@@ -22,8 +22,8 @@ float shade(vec3 p){
  vec3 q=v.xyz*.5+.5;
  if(any(greaterThan(abs(q.xy-.5),vec2(.496))))return 1.;
  float sum=0.;
- for(int i=0;i<1;i++){vec2 o=(vec2(i%2,i/2)-.5)/1024.;sum+=smoothstep(-.00051,.00054,texture(shadows,q.xy+o).r-q.z+.00033);}
- return sum;
+ for(int i=0;i<(budget>.5?1:4);i++){vec2 o=(vec2(i%2,i/2)-.5)/1024.;sum+=smoothstep(-.00051,.00054,texture(shadows,q.xy+o).r-q.z+.00033);}
+ return sum/(budget>.5?1.:4.);
 }
 float hullShade(vec3 p){
  vec2 d=p.xz-craft.xz-sun.xz*(p.y-0.58)*1.55;
