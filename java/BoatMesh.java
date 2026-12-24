@@ -115,18 +115,19 @@ final class BoatMesh {
 
   // ---- primitif (di ruang lokal, lalu ditransformasi) ----
   void box(float cx,float cy,float cz,float sx,float sy,float sz){
-   float[] c={cx,cy,cz},h={sx*.5f,sy*.5f,sz*.5f};
+   float[] c={cx,cy,cz},h={sx*.5f,sy*.5f,sz*.5f};float r=Math.min(.07f,.6f*Math.min(h[0],Math.min(h[1],h[2])));
    for(int k=0;k<3;k++)for(int sg=-1;sg<=1;sg+=2){
-    int i1=(k+1)%3,i2=(k+2)%3;
-    float[] nn=new float[3];nn[k]=sg;
-    int[] id=new int[4];int q=0;
-    for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2){
-     float[] p=c.clone();p[k]+=sg*h[k];p[i1]+=a*h[i1];p[i2]+=b*h[i2];
-     id[q++]=vert(p[0],p[1],p[2],nn[0],nn[1],nn[2]);
+    int i1=(k+1)%3,i2=(k+2)%3;int[][] id=new int[6][6];
+    for(int u=0;u<6;u++)for(int w=0;w<6;w++){
+     float[] q=new float[3],in=new float[3],nn=new float[3];q[k]=sg*h[k];q[i1]=edge(u,h[i1],r);q[i2]=edge(w,h[i2],r);
+     float len=0;for(int e=0;e<3;e++){in[e]=Math.max(r-h[e],Math.min(h[e]-r,q[e]));nn[e]=q[e]-in[e];len+=nn[e]*nn[e];}
+     len=(float)Math.sqrt(len);for(int e=0;e<3;e++)nn[e]/=len;
+     id[u][w]=vert(c[0]+in[0]+nn[0]*r,c[1]+in[1]+nn[1]*r,c[2]+in[2]+nn[2]*r,nn[0],nn[1],nn[2]);
     }
-    quad(id[0],id[1],id[2],id[3]);
+    for(int u=0;u<5;u++)for(int w=0;w<5;w++){tri(id[u][w],id[u+1][w],id[u+1][w+1]);tri(id[u][w],id[u+1][w+1],id[u][w+1]);}
    }
   }
+  float edge(int i,float h,float r){float[] e={-h,-h+.35f*r,-h+r,h-r,h-.35f*r,h};return e[i];}
   /** silinder sepanjang sumbu Y dari y=0..h, radius r0 (bawah) r1 (atas) */
   void cyl(float r0,float r1,float h,int seg,boolean caps){
    float slope=(r0-r1)/h;
@@ -146,6 +147,7 @@ final class BoatMesh {
   }
   /** batang dari titik a ke b */
   void rod(float ax,float ay,float az,float bx,float by,float bz,float r,int seg){
+   seg=Math.max(seg,14);
    float dx=bx-ax,dy=by-ay,dz=bz-az,len=(float)sqrt(dx*dx+dy*dy+dz*dz);
    if(len<1e-5f)return;
    push();tr(ax,ay,az);
@@ -156,7 +158,7 @@ final class BoatMesh {
    cyl(r,r,len,seg,true);pop();
   }
   void sphere(float cx,float cy,float cz,float rx,float ry,float rz,int seg){
-   int rings=seg/2;float[][][] P=new float[rings+1][seg+1][3];
+   seg=Math.max(seg,28);int rings=seg/2;float[][][] P=new float[rings+1][seg+1][3];
    push();tr(cx,cy,cz);sc(rx,ry,rz);
    int[] ids=new int[(rings+1)*(seg+1)];
    for(int i=0;i<=rings;i++)for(int j=0;j<=seg;j++){

@@ -65,6 +65,26 @@ final class Hud extends View {
  }
  void pull(float y){lever=limit((h-92-y)/52,-1,1);if(abs(lever)<.14f)lever=0;g.thrust=lever;g.tour=false;}
  Bitmap logo;
+ int fishState;long fishAt;
+ void fishDraw(float mid){
+  if(abs(g.speed)>1.5f){fishState=0;return;}
+  long now=System.currentTimeMillis();
+  if(fishState==1&&now>=fishAt){fishState=2;fishAt=now+1800;}
+  else if(fishState==2&&now>fishAt){fishState=0;g.say("Yah, ikannya lepas");}
+  if(fishState>0){float bob=h-112+(float)Math.sin(now*(fishState==2?.03:.004))*(fishState==2?9:4);
+   line(mid,h-175,mid,bob,0xccffffff,1);disk(mid,bob,8,0xffe0362f);disk(mid,bob-4,4,0xffffffff);}
+  card(mid,h-40,170,42,fishState==2?0xffd99a1c:0xc01c1c1e,21);
+  text(fishState==0?"Mancing":fishState==1?"Menunggu ikan...":"TARIK!",mid,h-40,14,0xffffffff,true);
+ }
+ boolean fishTap(float x,float y){
+  if(abs(g.speed)>1.5f||abs(x-w*.5f)>85||abs(y-h+40)>22)return false;
+  if(fishState==0){fishState=1;fishAt=System.currentTimeMillis()+3000+(long)(Math.random()*5000);}
+  else if(fishState==1)fishState=0;
+  else{fishState=0;int n=app.pref.getInt("fish",0)+1;app.pref.edit().putInt("fish",n).apply();
+   String[] kind={"Nila","Gurame","Patin","Toman"};
+   g.say("Dapat "+kind[(int)(Math.random()*4)]+" "+(3+(int)(Math.random()*40))/10f+" kg (total "+n+" ikan)");}
+  return true;
+ }
  void icon(float x,float y,int which){
   disk(x,y,18,DARK);ring(x,y,18,0x40ffffff,.7f);
   if(which==0){
@@ -154,6 +174,7 @@ final class Hud extends View {
     text(other.name+"  #"+other.id+"   "+round(other.dist)+" m",xx,yy,11,WHITE,true);
    }
   }
+  fishDraw(mid);
   gauge(71,h-67);
   int mode=g.controls;
   if(mode==0){key(149,h-54,"Kiri",1);key(218,h-54,"Kanan",2);}
@@ -236,6 +257,7 @@ final class Hud extends View {
    int r=round((v+27)/54);if(abs(u)<270&&r>=0&&r<=2&&abs(v+27-54*r)<27)action(r);return;
   }
   if(lobby){lobbyTap(x,y);return;}
+  if(fishTap(x,y))return;
   if(y<59&&x>w-150){
    clear();if(x>w-57)hidden=true;else if(x>w-103)tab=0;else app.music(false);return;
   }

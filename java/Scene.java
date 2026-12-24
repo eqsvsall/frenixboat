@@ -289,7 +289,7 @@ final class Scene implements GLSurfaceView.Renderer {
    prev.tex("surface",3,it.map);it.draw();
   }
   Program p=programs.get("GROUND");p.use();p.tex("surface",3,maps.get("earth"));for(Chunk ch:chunks)ch.ground.draw();
-  p=tree.program;p.use();p.tex("surface",3,tree.map);for(Chunk ch:chunks)if(ch.trees!=null)ch.trees.draw();
+  p=tree.program;p.use();p.tex("surface",3,tree.map);for(int k=0;k<3;k++){p.f("turn",k*1.0472f);for(Chunk ch:chunks)if(ch.trees!=null)ch.trees.draw();}
   if(pass!=2){body.use();actors();}
   glBindVertexArray(0);
   if(pass==0)drawSpray();
