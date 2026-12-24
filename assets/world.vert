@@ -19,7 +19,8 @@
    tone.b=tone.g;
    vec2 toCam=normalize(cameraPosition.xz-instanceMatrix[3].xz);
    p.xz=instanceMatrix[3].xz+vec2(toCam.y,-toCam.x)*position.x*length(instanceMatrix[0].xyz);
-   p.x+=.043*uv.y*wind*sin(clockT*1.45+p.z+p.x*.4);
+   float gust=.6+.4*sin(clockT*.37+p.x*.05+p.z*.07);
+   p.x+=uv.y*uv.y*wind*gust*(.13*sin(clockT*1.45+p.z+p.x*.4)+.03*sin(clockT*5.3+p.y*3.+p.x*2.));
   #endif
   #ifdef LEAF
    p.x+=.056*uv.y*wind*sin(2.3*clockT+p.z+p.y);

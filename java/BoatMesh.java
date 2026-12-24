@@ -414,17 +414,22 @@ final class BoatMesh {
   float hx=helmX(twin);
   b.push();b.tr(hx,0,dz(twin));
   // kaki
-  b.style(0x2f4a63,0,.8f);
+  b.style(0x2f4a63,0,.8f);for(int g=-1;g<=1;g+=2)b.sphere(g*.11f,.58f,-.05f,.068f,.068f,.068f,12);
   b.rod(-.11f,.57f,.40f,-.11f,.58f,-.05f,.065f,10);b.rod(.11f,.57f,.40f,.11f,.58f,-.05f,.065f,10);
   b.rod(-.11f,.58f,-.05f,-.11f,.24f,-.10f,.055f,10);b.rod(.11f,.58f,-.05f,.11f,.24f,-.10f,.055f,10);
   b.style(0xf2f2f2,0,.7f);b.box(-.11f,.17f,-.13f,.10f,.06f,.22f);b.box(.11f,.17f,-.13f,.10f,.06f,.22f);
-  // badan: pelampung oranye
-  b.style(ORANGE,0,.75f);
-  b.push();b.tr(0,.88f,.40f);b.rot(-8,1,0,0);b.sphere(0,0,0,.20f,.29f,.15f,14);b.pop();
-  b.style(0xf2f2f2,0,.5f);b.box(0,.86f,.27f,.34f,.03f,.01f);
-  // kepala dan topi
-  b.style(SKIN,0,.6f);b.sphere(0,1.28f,.38f,.095f,.11f,.10f,14);
-  b.style(NAVY,0,.6f);b.sphere(0,1.335f,.385f,.105f,.06f,.11f,12);b.box(0,1.31f,.30f,.17f,.02f,.1f);
+  // pinggul, badan, bahu, leher
+  b.style(0x2f4a63,0,.8f);b.sphere(0,.60f,.40f,.17f,.10f,.14f,16);
+  b.style(0xf2f2f2,0,.8f);b.sphere(0,.82f,.40f,.155f,.25f,.115f,20);b.sphere(0,1.02f,.39f,.215f,.10f,.115f,20);
+  b.style(ORANGE,0,.7f);for(int g=-1;g<=1;g+=2){b.sphere(g*.085f,.90f,.33f,.085f,.18f,.075f,16);b.sphere(g*.085f,.90f,.46f,.085f,.19f,.07f,16);}
+  b.style(0x15191d,0,.5f);b.box(0,.82f,.255f,.26f,.025f,.012f);
+  b.style(SKIN,0,.55f);b.rod(0,1.08f,.39f,0,1.19f,.385f,.045f,12);
+  // kepala, rambut, telinga, hidung, kacamata, topi
+  b.sphere(0,1.27f,.38f,.090f,.112f,.098f,22);b.sphere(0,1.26f,.278f,.018f,.026f,.022f,10);
+  for(int g=-1;g<=1;g+=2)b.sphere(g*.092f,1.27f,.39f,.016f,.028f,.02f,8);
+  b.style(0x1b120c,0,.8f);b.sphere(0,1.295f,.415f,.098f,.095f,.085f,18);
+  b.style(0x0b0d10,.5f,.08f);b.box(0,1.29f,.285f,.15f,.032f,.016f);
+  b.style(NAVY,0,.6f);b.sphere(0,1.355f,.385f,.102f,.055f,.108f,18);b.box(0,1.345f,.275f,.14f,.014f,.09f);
   // lengan ke setir
   b.style(ORANGE,0,.75f);
   b.rod(-.20f,1.06f,.40f,-.17f,.90f,.10f,.05f,10);b.rod(.20f,1.06f,.40f,.17f,.90f,.10f,.05f,10);
@@ -489,14 +494,14 @@ final class BoatMesh {
  /** asal = poros putar; geser ke engineX + pivot dilakukan oleh Scene */
  static Part outboard(){
   B b=new B();
-  // kap mesin
-  b.style(WHITE,0,.1f);
-  b.lathe(new float[][]{{.0f,.64f},{.55f,.64f},{.88f,.60f},{1f,.52f},{1f,.30f},{.93f,.14f},{.7f,.08f}},.24f,.34f,32);
-  b.style(DARK,0,.4f);
-  b.lathe(new float[][]{{.945f,.405f},{.97f,.405f},{.97f,.375f},{.945f,.375f}},.24f,.34f,32);
-  b.style(WHITE,0,.18f);
-  b.lathe(new float[][]{{.72f,.62f},{.86f,.58f},{.88f,.50f}},.24f,.34f,32);
-  b.style(0x101114,0,.5f);b.sphere(0,.62f,.14f,.12f,.055f,.09f,14);
+  // kap mesin tinggi membulat, pita hitam, garis perak, lubang udara
+  b.style(WHITE,0,.08f);
+  b.lathe(new float[][]{{.0f,.70f},{.45f,.695f},{.74f,.67f},{.91f,.62f},{.99f,.54f},{1f,.40f},{1f,.26f},{.95f,.16f},{.84f,.11f},{.66f,.07f}},.23f,.34f,48);
+  b.style(0x101114,0,.35f);b.lathe(new float[][]{{1.0f,.305f},{1.025f,.295f},{1.025f,.275f},{1.0f,.265f}},.23f,.34f,48);
+  b.style(0xaeb6bd,.85f,.2f);for(int g=-1;g<=1;g+=2){b.box(g*.232f,.47f,.02f,.006f,.03f,.34f);b.box(g*.232f,.43f,.08f,.006f,.012f,.24f);}
+  b.style(0x101114,0,.5f);b.sphere(0,.645f,.17f,.11f,.05f,.085f,20);
+  for(int g=-1;g<=1;g+=2)b.sphere(g*.205f,.19f,.05f,.02f,.025f,.08f,12);
+  b.style(0xc9ced2,.6f,.3f);b.box(0,-.02f,-.24f,.24f,.20f,.10f);b.rod(-.15f,.06f,-.22f,.15f,.06f,-.22f,.035f,12);
   // leher dan poros
   b.style(0x9aa4aa,.7f,.35f);
   b.lathe(new float[][]{{.62f,.10f},{.58f,.02f},{.52f,-.35f},{.50f,-.58f}},.15f,.27f,20);

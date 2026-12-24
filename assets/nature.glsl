@@ -54,6 +54,8 @@ void main(){
  #endif
  #ifdef TREE
  float hue=noise2(wp.xz*.11);
+ float leaf=noise2(vec2(wp.x+wp.z,wp.y)*2.3);
+ c*=.72+.42*smoothstep(.2,.8,leaf)*(.6+.4*fract(tex.y*2.));
  c*=mix(vec3(.82,.95,.78),vec3(1.16,1.08,.82),hue);
  c+=image.rgb*vec3(.32,.36,.08)*pow(max(0.,dot(normalize(wp-cameraPosition),sun)),5.)*lit;
  c*=(vec3(.5,.61,.68)+lit*vec3(.57,.5,.32))*(.62+.38*smoothstep(.0,6.,wp.y));

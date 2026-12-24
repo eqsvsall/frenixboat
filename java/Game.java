@@ -161,20 +161,20 @@ class Game {
    float power=rpm[e];
    float p2=power*power;
    // tetesan: ekor ayam jago di belakang baling-baling
-   accProp+=(6+210*p2*(.55f+.45f*min(1,ratio*1.6f)))*dt;
+   accProp+=(8+300*p2*(.55f+.45f*min(1,ratio*1.6f)))*(back?1:.18f)*dt;
    while(accProp>=1){
     accProp-=1;
-    float push=(2.2f+7.5f*power)*(back?-1:1);
+    float push=back?-(2.2f+7.5f*power):.4f;
     float side=(rr()-.5f)*3.6f*(.4f+power);
     float vx=fx_*(sp*.6f+push)+rx*side,vz=fz_*(sp*.6f+push)+rz*side;
-    float vy=2.4f+7f*power*rr()+rr()*2f;
-    fx.spawn(px+(rr()-.5f)*.25f,.04f,pz+(rr()-.5f)*.25f,vx,vy,vz,.09f+.11f*rr(),.4f,.62f+.3f*rr(),.85f,0);
+    float vy=back?2.2f+6.5f*power*rr()+rr()*1.8f:.4f+.8f*rr();
+    fx.spawn(px+(rr()-.5f)*.25f,.04f,pz+(rr()-.5f)*.25f,vx,vy,vz,.055f+.09f*rr(),.4f,.62f+.3f*rr(),.85f,0);
    }
    // kabut dan buih putih
-   accMist+=(8+120*p2)*dt;
+   accMist+=(8+150*p2)*(back?1:.2f)*dt;
    while(accMist>=1){
     accMist-=1;
-    float push=(1+3.5f*power)*(back?-1:1);
+    float push=back?-(1+3.5f*power):.2f;
     fx.spawn(px+(rr()-.5f)*.5f,.05f,pz+(rr()-.5f)*.5f,fx_*(sp*.75f+push)+rx*(rr()-.5f)*1.6f,.4f+rr()*1.1f,fz_*(sp*.75f+push)+rz*(rr()-.5f)*1.6f,.28f+.18f*rr(),1.1f,1.1f+.7f*rr(),.5f,1);
    }
   }
