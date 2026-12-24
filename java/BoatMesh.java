@@ -222,17 +222,17 @@ final class BoatMesh {
  static float sm(float a,float b,float t){t=max(0,min(1,(t-a)/(b-a)));return t*t*(3-2*t);}
  static float lerp(float a,float b,float t){return a+(b-a)*t;}
  static float halfSheer(float t,float B){
-  float u=min(1f,t/.55f);float f=(float)pow(sin(u*PI/2),.72);
+  float u=min(1f,t/.50f);float f=(float)pow(sin(u*PI/2),.62);
   if(t>.55f)f*=1-.05f*((t-.55f)/.45f);
   return B*.5f*f;
  }
- static float sheerY(float t){return .66f+.36f*(float)pow(1-t,2.6)-.03f*(float)sin(t*PI);}
- static float keelY(float t){return lerp(.46f,-.34f,sm(0,.72f,t));}
+ static float sheerY(float t){return .66f+.22f*(float)pow(1-t,2.4)-.03f*(float)sin(t*PI);}
+ static float keelY(float t){return lerp(.46f,-.34f,sm(0,.30f,t));}
  static float chineW(float t,float B){return halfSheer(t,B)*(.80f+.16f*sm(.3f,.8f,t));}
  static float deadrise(float t){return lerp(.78f,.30f,sm(0,.75f,t));}
  /** titik penampang di stasiun t: dari sisi kiri sheer, turun ke lunas, naik ke kanan sheer */
  static float[][] section(float t,float z,float B){
-  float wS=halfSheer(t,B),wC=chineW(t,B),yK=keelY(t),yC=yK+deadrise(t)*wC,yS=sheerY(t);
+  float wS=halfSheer(t,B),wC=chineW(t,B),yK=keelY(t),yC=max(yK,lerp(.40f,-.02f,sm(0,.6f,t))),yS=sheerY(t);
   float[] us={0,.14f,.60f,.72f,1f};
   ArrayList<float[]> half=new ArrayList<>();
   // dari lunas ke chine
@@ -269,10 +269,13 @@ final class BoatMesh {
   for(int k=0;k<NS-1;k++){float[][] p=P[k],q=P[k+1];for(int side=0;side<2;side++){
    int top=side==0?0:J-1,chine=side==0?h-1-2:h-1+2;float o=side==0?-1:1;
    if(k>NS*.62&&k<NS*.9){int in=side==0?1:J-2;b.style(0x101114,0,.2f);b.rod(p[in][0]+o*.012f,p[in][1],p[in][2],q[in][0]+o*.012f,q[in][1],q[in][2],.015f+.05f*(k-NS*.62f)/(NS*.28f),6);}
-   if(k>2&&k<NS*.38){b.style(STEEL,1,.12f);b.rod(p[top][0]*.94f,p[top][1]+.17f,p[top][2],q[top][0]*.94f,q[top][1]+.17f,q[top][2],.016f,6);if(k%7==3)b.rod(p[top][0],p[top][1],p[top][2],p[top][0]*.94f,p[top][1]+.17f,p[top][2],.014f,6);}
    b.style(STEEL,1,.2f);b.rod(p[top][0]+o*.015f,p[top][1],p[top][2],q[top][0]+o*.015f,q[top][1],q[top][2],.035f,8);
    b.style(STEEL,1,.15f);b.rod(p[chine][0]+o*.01f,p[chine][1],p[chine][2],q[chine][0]+o*.01f,q[chine][1],q[chine][2],.022f,6);
   }}
+  b.style(0x101114,0,.2f);
+  for(int side=0;side<2;side++)for(int k=(int)(NS*.7f);k<NS*.86f;k++){int top=side==0?1:J-2,in=side==0?2:J-3;float o=side==0?-.016f:.016f;
+   float u=(k-NS*.7f)/(NS*.16f),v=u+1f/(NS*.16f);float[] p=P[k][top],q=P[k][in],r=P[k+1][top],t=P[k+1][in];
+   b.rod(lerp(q[0],p[0],u)+o,lerp(q[1],p[1],u),p[2],lerp(t[0],r[0],v)+o,lerp(t[1],r[1],v),r[2],.012f+.028f*u,6);}
   // transom: pita horizontal antara titik kiri dan kanan yang setinggi
   float z=L*.5f;float[][] sec=P[NS-1];
   int half=sec.length/2,last=sec.length-1;
@@ -298,6 +301,8 @@ final class BoatMesh {
  static float zCockpit2(boolean twin){return twin?2.85f:2.05f;}
  static float floorY(){return .16f;}
  static void deck(B b,boolean twin,float z0,float z1,int stations,int color,float rough){
+  deck(b,twin,z0,z1,stations,color,rough,-1,1);}
+ static void deck(B b,boolean twin,float z0,float z1,int stations,int color,float rough,float lo,float hi){
   float L=length(twin),B2=beam(twin);
   float t0=tOf(z0,twin),t1=tOf(z1,twin);
   int NJ=9;
@@ -306,7 +311,7 @@ final class BoatMesh {
    float t=lerp(t0,t1,(float)k/(stations-1));float z=-L*.5f+t*L;
    float wS=halfSheer(t,B2)*.992f,yS=sheerY(t)+.004f;
    for(int j=0;j<NJ;j++){
-    float u=-1+2f*j/(NJ-1);
+    float u=lerp(lo,hi,(float)j/(NJ-1));
     float x=u*wS;float y=yS+.075f*(1-u*u)*sm(0,.15f,t)*(1-.4f*sm(.8f,1f,t));
     P[k][j]=new float[]{x,y,z};
    }
@@ -334,12 +339,13 @@ final class BoatMesh {
  static void seat(B b,float x,float z,float w,boolean back,int color){
   b.push();b.tr(x,0,z);
   b.style(0x2a3138,0,.5f);b.box(0,.26f,0,w*.7f,.20f,.38f);
-  b.style(color,0,.65f);b.box(0,.43f,0,w,.14f,.50f);
+  b.style(color,0,.65f);b.sphere(0,.43f,0,w*.54f,.10f,.28f,20);
+  b.style(0xd40f1e,0,.45f);for(int g=-1;g<=1;g+=2)b.sphere(g*w*.45f,.47f,0,.05f,.07f,.25f,10);
   if(back){
    b.push();b.tr(0,.60f,.28f);b.rot(10,1,0,0);
-   b.style(color,0,.65f);b.box(0,.22f,0,w,.52f,.13f);
-   b.style(CYAN,0,.5f);b.box(0,.22f,-.07f,w*.72f,.04f,.01f);
-   b.style(color,0,.65f);b.box(0,.58f,0,w*.55f,.16f,.11f);
+   b.style(color,0,.65f);b.sphere(0,.24f,0,w*.52f,.32f,.10f,20);
+   b.style(0xd40f1e,0,.45f);for(int g=-1;g<=1;g+=2)b.sphere(g*w*.43f,.22f,-.04f,.055f,.27f,.08f,10);
+   b.style(color,0,.65f);b.sphere(0,.60f,0,w*.3f,.12f,.08f,14);
    b.pop();
   }
   b.pop();
@@ -349,7 +355,7 @@ final class BoatMesh {
   float z0=zCockpit1(twin);
   // konsol penuh lebar
   b.style(WHITE,0,.18f);
-  b.extrudeX(new float[]{z0,floorY(),z0,.78f,z0+.12f,.88f,z0+.46f,.80f,z0+.58f,.62f,z0+.58f,floorY()},-wS,wS);
+  b.extrudeX(new float[]{z0,floorY(),z0,.78f,z0+.12f,.88f,z0+.46f,.80f,z0+.58f,.62f,z0+.58f,floorY()},-wS*.83f,wS*.83f);
   // panel instrumen
   b.style(0x15191d,0,.35f);b.push();b.tr(0,.0f,0);
   b.box(0,.74f,z0+.585f,wS*1.7f,.22f,.012f);
@@ -376,28 +382,25 @@ final class BoatMesh {
   b.style(0x15191d,0,.7f);b.box(0,.884f,z0+.22f,wS*1.8f,.012f,.2f);
   b.style(0x0a0d10,.4f,.08f);b.sphere(hx,.91f,z0+.24f,.06f,.045f,.06f,14);
   // kaca depan: bingkai
-  float wz=z0+.12f,wy=.88f,top=wy+.46f;
-  float[][] arch=new float[13][3];
-  for(int i=0;i<13;i++){
-   float u=-1+2f*i/12f;float x=u*(wS-.02f);
-   float h2=top-.10f*u*u;
-   arch[i]=new float[]{x,h2,wz+(h2-wy)*.55f};
-  }
-  b.style(STEEL,1,.18f);
-  for(int i=0;i<12;i++)b.rod(arch[i][0],arch[i][1],arch[i][2],arch[i+1][0],arch[i+1][1],arch[i+1][2],.018f,8);
-  for(int i=0;i<13;i+=4)b.rod(arch[i][0],wy,wz,arch[i][0],arch[i][1],arch[i][2],.02f,8);
-  for(int i=0;i<=1;i++)b.rod((i==0?-1:1)*(wS-.02f),wy,wz,(i==0?-1:1)*(wS-.02f),top-.10f,wz+(top-.10f-wy)*.55f,.022f,8);
+  b.style(STEEL,1,.14f);
+  for(int i=0;i<21;i++){float[][] q=shield(i,z0,wS);
+   if(i%5==0)b.rod(q[0][0],q[0][1],q[0][2],q[1][0],q[1][1],q[1][2],.02f,8);
+   if(i<20){float[][] r=shield(i+1,z0,wS);for(int e=0;e<2;e++)b.rod(q[e][0],q[e][1],q[e][2],r[e][0],r[e][1],r[e][2],.022f,8);}}
+ }
+ /** {bawah, atas} kaca ke-i dari 0..20 */
+ static float[][] shield(int i,float z0,float wS){
+  float wy=.88f,w=wS-.02f;
+  if(i<4||i>16){int k=i<4?4-i:i-16;float x=(i<4?-w:w),f=k/4f,z=z0+.12f+.26f+f*.75f;
+   return new float[][]{{x,wy,z0+.12f+f*.85f},{x,wy+.42f-.30f*f,z}};}
+  float u=(i-10)/6f,h=.50f-.06f*u*u*u*u,bow=.22f*(1-u*u);
+  return new float[][]{{u*w,wy,z0+.12f-bow},{u*w,wy+h,z0+.38f-bow*.8f}};
  }
  static BoatMesh.Part glass(boolean twin){
   B b=new B();
   float z0=zCockpit1(twin),wS=halfSheer(.45f,beam(twin))-.09f;
-  float wz=z0+.12f,wy=.88f,top=wy+.46f;
-  int NJ=13;float[][][] P=new float[2][NJ][];
-  for(int i=0;i<NJ;i++){
-   float u=-1+2f*i/(NJ-1);float x=u*(wS-.02f);float h2=top-.10f*u*u;
-   P[0][i]=new float[]{x,wy+.01f,wz};P[1][i]=new float[]{x,h2,wz+(h2-wy)*.55f};
-  }
-  b.style(0xa7d4e0,0,.04f);b.grid(P,false);
+  float[][][] P=new float[2][21][];
+  for(int i=0;i<21;i++){float[][] q=shield(i,z0,wS);P[0][i]=q[0];P[1][i]=q[1];}
+  b.style(0x6f9fb4,0,.03f);b.grid(P,false);
   return b.part();
  }
  static void wheelPart(B b){
@@ -488,11 +491,12 @@ final class BoatMesh {
   B b=new B();
   // kap mesin
   b.style(WHITE,0,.1f);
-  b.lathe(new float[][]{{.0f,.64f},{.55f,.64f},{.88f,.60f},{1f,.52f},{1f,.30f},{.93f,.14f},{.7f,.08f}},.2f,.29f,28);
+  b.lathe(new float[][]{{.0f,.64f},{.55f,.64f},{.88f,.60f},{1f,.52f},{1f,.30f},{.93f,.14f},{.7f,.08f}},.24f,.34f,32);
   b.style(DARK,0,.4f);
-  b.lathe(new float[][]{{.945f,.405f},{.97f,.405f},{.97f,.375f},{.945f,.375f}},.2f,.29f,28);
+  b.lathe(new float[][]{{.945f,.405f},{.97f,.405f},{.97f,.375f},{.945f,.375f}},.24f,.34f,32);
   b.style(WHITE,0,.18f);
-  b.lathe(new float[][]{{.72f,.62f},{.86f,.58f},{.88f,.50f}},.2f,.29f,28);
+  b.lathe(new float[][]{{.72f,.62f},{.86f,.58f},{.88f,.50f}},.24f,.34f,32);
+  b.style(0x101114,0,.5f);b.sphere(0,.62f,.14f,.12f,.055f,.09f,14);
   // leher dan poros
   b.style(0x9aa4aa,.7f,.35f);
   b.lathe(new float[][]{{.62f,.10f},{.58f,.02f},{.52f,-.35f},{.50f,-.58f}},.15f,.27f,20);
@@ -525,10 +529,28 @@ final class BoatMesh {
  }
 
  // ------------------------------------------------------------------ keseluruhan
+ static void bowWell(B b,boolean twin,float za,float zb){
+  float L=length(twin),B2=beam(twin),fy=.45f;int N=10;
+  float[][][] F=new float[N][2][],A=new float[N][2][],C=new float[N][2][],E=new float[2][2][];
+  for(int k=0;k<N;k++){float z=lerp(za,zb,k/(N-1f)),t=tOf(z,twin),x=halfSheer(t,B2)*.992f*.58f,y=sheerY(t)+.06f;
+   F[k]=new float[][]{{-x,fy,z},{x,fy,z}};A[k]=new float[][]{{-x,y,z},{-x,fy,z}};C[k]=new float[][]{{x,fy,z},{x,y,z}};
+   if(k==0)E[0]=new float[][]{{-x,y,z},{x,y,z}};if(k==0)E[1]=F[0];}
+  b.col(0xc9ccd0);b.mat(0,.6f);b.grid(F,false);
+  b.col(WHITE);b.mat(0,.15f);b.grid(A,false);b.grid(C,false);b.grid(E,false);
+  b.style(WHITE,0,.14f);for(int k=1;k<N;k++)for(int g=0;g<2;g++){float[] p=g==0?A[k-1][0]:C[k-1][1],q=g==0?A[k][0]:C[k][1];b.rod(p[0],p[1],p[2],q[0],q[1],q[2],.065f,10);}
+  // jok haluan: dudukan dan sandaran putih, garis merah
+  for(int k=1;k<N;k++){float z=(F[k][0][2]+F[k-1][0][2])*.5f,x=min(F[k][1][0],F[k-1][1][0]),d=(zb-za)/(N-1);
+   for(int g=-1;g<=1;g+=2){b.style(0xeef0f2,0,.55f);b.box(g*(x-.17f),.56f,z,.3f,.16f,d*1.02f);b.box(g*(x-.05f),.74f,z,.09f,.26f,d*1.02f);
+    b.style(0xd40f1e,0,.4f);b.box(g*(x-.1f),.74f,z,.015f,.06f,d*1.02f);}}
+ }
  static Part buildHull(boolean twin){
   B b=new B();
   hull(b,twin);
-  deck(b,twin,-length(twin)*.5f+.001f,zCockpit1(twin),22,WHITE,.12f);
+  float za=zCockpit1(twin)-1.7f,zb=zCockpit1(twin)-.08f;
+  deck(b,twin,-length(twin)*.5f+.001f,za,14,WHITE,.12f);
+  deck(b,twin,za,zb,14,WHITE,.12f,-1,-.58f);deck(b,twin,za,zb,14,WHITE,.12f,.58f,1);
+  deck(b,twin,zb,zCockpit1(twin),2,WHITE,.12f);
+  bowWell(b,twin,za,zb);
   deck(b,twin,zCockpit2(twin),sternZ(twin)-.001f,8,WHITE,.12f);
   cockpit(b,twin);
   helm(b,twin);

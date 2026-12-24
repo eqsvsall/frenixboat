@@ -86,7 +86,7 @@ void main(){
  float dw=-cameraPosition.y/dir.y;
  if(dw>0. && dw<45.){
   vec2 at=cameraPosition.xz+dw*dir.xz;
-  float wave=(.021*sin(dot(at,vec2(1.4,.79))+clockT*1.3)+.023*sin(dot(at,vec2(-.691,1.045))-clockT*1.35))*min(wind,1.3);
+  float wave=(.04*sin(dot(at,vec2(1.4,.79))+clockT*1.3)+.044*sin(dot(at,vec2(-.691,1.045))-clockT*1.35))*min(wind,1.3);
   dw+=wave/dir.y*(1.-smoothstep(14.,45.,dw));
  }
  bool below=cameraPosition.y<0.;

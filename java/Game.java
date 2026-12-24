@@ -5,7 +5,7 @@ class Game {
  static float c(float a){return (float)cos(a);}
  static float limit(float v,float a,float b){return min(b,max(a,v));}
  static float smooth(float a,float b,float v){float t=limit((v-a)/(b-a),0,1);return t*t*(3-2*t);}
- static float wave(float x,float z,float t){return .021f*s(1.4f*x+.79f*z+t*1.3f)+.023f*s(-.691f*x+1.045f*z-t*1.35f);}
+ static float wave(float x,float z,float t){return .04f*s(1.4f*x+.79f*z+t*1.3f)+.044f*s(-.691f*x+1.045f*z-t*1.35f);}
 
  /** kecepatan maksimum (m/s): satu mesin 14 (50 km/j), dua mesin 25 (90 km/j) */
  static float top(boolean twin){return twin?25f:14f;}
@@ -42,6 +42,8 @@ class Game {
   float dx=max(0,max(-132-x,x-134)),dz=max(0,max(-216-z,z-86));
   float lake=1-smooth(0,26,(float)sqrt(dx*dx+dz*dz));
   float mx=max(0,abs(x)-18),mz=max(0,max(-240-z,z+180));
+  float sx=max(0,max(100-abs(x),abs(x)-172)),sz=max(0,abs(z+70)-18);
+  lake=max(lake,1-smooth(0,14,(float)sqrt(sx*sx+sz*sz)));
   return max(lake,1-smooth(0,14,(float)sqrt(mx*mx+mz*mz)));
  }
  /** turunkan medan di daerah kosong ke dasar danau. a = array vertex (stride 11) */
@@ -57,8 +59,10 @@ class Game {
  /** tengah alur sungai: dari tepi utara danau (z=-224) sampai muara (z=-800) */
  static float riverX(float z){return 38*s((z+224)*.017f);}
  static float island(float x,float z){
-  if(z<-223&&z>-800){
-   float d=abs(x-riverX(z));
+  {
+   float d=999,ax=abs(x);
+   if(z<-223&&z>-800)d=abs(x-riverX(z));
+   if(ax>=159&&ax<800)d=min(d,abs(z+70-34*s((ax-160)*.017f)));
    if(d<140){
     float e=d-18,y=e<0?max(-3.5f,e*.35f):min(5f,e*.2f)+.25f*s(x*.31f)*c(z*.23f);
     return y+(-6-y)*smooth(110,140,d);
@@ -163,11 +167,11 @@ class Game {
     float push=(2.2f+7.5f*power)*(back?-1:1);
     float side=(rr()-.5f)*3.6f*(.4f+power);
     float vx=fx_*(sp*.6f+push)+rx*side,vz=fz_*(sp*.6f+push)+rz*side;
-    float vy=1.8f+5.2f*power*rr()+rr()*1.5f;
-    fx.spawn(px+(rr()-.5f)*.25f,.04f,pz+(rr()-.5f)*.25f,vx,vy,vz,.07f+.09f*rr(),.28f,.62f+.3f*rr(),.85f,0);
+    float vy=2.4f+7f*power*rr()+rr()*2f;
+    fx.spawn(px+(rr()-.5f)*.25f,.04f,pz+(rr()-.5f)*.25f,vx,vy,vz,.09f+.11f*rr(),.4f,.62f+.3f*rr(),.85f,0);
    }
    // kabut dan buih putih
-   accMist+=(4+70*p2)*dt;
+   accMist+=(8+120*p2)*dt;
    while(accMist>=1){
     accMist-=1;
     float push=(1+3.5f*power)*(back?-1:1);
