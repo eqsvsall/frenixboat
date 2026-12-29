@@ -1,5 +1,6 @@
 uniform sampler2D depthMap,reflection,normalMap,foam;
 uniform vec3 look;
+uniform highp mat4 inv;
 uniform float throttle,twin,speedMs;
 float wakeArm(float aft,float side,float off){float sd=abs(side-off);return throttle*smoothstep(1.,3.,aft)*(1.-smoothstep(4.,22.+8.*twin,aft))*(.75*exp(-1.65*abs(sd-.31*aft-.28))+.44*exp(-.35*sd));}
 float foamWake(vec2 q){float aft=-dot(q,heading.xz);float side=dot(q,heading.zx*vec2(-1.,1.));
@@ -77,8 +78,24 @@ vec3 lake(vec3 dir,float df,vec3 base,bool below){
  float contact=length(vec2(dot(local,heading.zx*vec2(-1.,1.)),dot(local,heading.xz)*.367));
  c*=mix(.59,1.,smoothstep(.77,1.31,contact/(hull.x/1.1)));
  c+=vec3(1.,.9,.72)*pow(max(dot(reflect(dir,n),normalize(sun)),0.),420.)*2.4*shadow*(1.-step(1.5,day));
- c=mix(c,vec3(.82,.88,.87)*(.6+.4*shadow),(1.-smoothstep(0.,.6,deep))*smoothstep(.45,.75,noise2(p.xz*2.5+clockT*.3))*.55);
+ float shallow=1.-smoothstep(.2,3.2,deep);
+ c=mix(c,vec3(.09,.36,.31)*(.55+.45*shadow),shallow*.45);
+ float f1=texture(foam,p.xz*.23+vec2(clockT*.014,clockT*.006)).r,f2=texture(foam,p.xz*-.14+vec2(clockT*.004,clockT*.019)).r;
+ float shore=(1.-smoothstep(0.,.9,deep))*smoothstep(.25,.85,f1*.65+f2*.55);
+ float crest=min(float(rain),1.)*smoothstep(.5,.95,.5+.5*sin(dot(p.xz,vec2(1.4,.79))+clockT*1.3)*sin(dot(p.xz,vec2(-.691,1.045))-clockT*1.35))*f1;
+ c=mix(c,vec3(.84,.89,.89)*(.6+.4*shadow),clamp(shore*.7+crest*.5,0.,1.));
  return mix(c,haze(dir),smoothstep(61.,230.,dist)*.78);
+}
+vec3 godRays(vec2 uv){
+ if(budget>.5||day>1.5)return vec3(0.);
+ vec4 cl=inverse(inv)*vec4(normalize(sun),0.);
+ if(cl.w<=0.)return vec3(0.);
+ vec2 sp=cl.xy/cl.w*.5+.5;
+ float fall=1.-smoothstep(.15,1.25,length((uv-sp)*vec2(resolution.x/resolution.y,1.)));
+ if(fall<=0.)return vec3(0.);
+ vec2 stp=(sp-uv)*(.9/24.);vec2 q=uv;float decay=1.,sum=0.;
+ for(int i=0;i<24;i++){q+=stp;sum+=step(600.,distanceAt(clamp(q,0.,1.)))*decay;decay*=.93;}
+ return vec3(1.,.82,.55)*sum/24.*fall*.55*(1.-.85*min(float(rain),1.));
 }
 void main(){
  vec3 dir=normalize(ray);
@@ -126,4 +143,5 @@ void main(){
  c+=vec3(.003,.014,.021)*(1.-c);
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
  frag=vec4(c+(grain-.5)*.012,1.);
+ frag.rgb+=godRays(uv0);
 }
